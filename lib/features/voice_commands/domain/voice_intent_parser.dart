@@ -23,7 +23,13 @@ class VoiceIntentParser {
   /// Minimum [RecipeMatch.score] to accept a recipe.
   final double threshold;
 
-  const VoiceIntentParser({this.threshold = 0.7});
+  /// Minimum score to offer a recipe as a candidate when none is accepted.
+  final double candidateThreshold;
+
+  const VoiceIntentParser({
+    this.threshold = 0.7,
+    this.candidateThreshold = 0.4,
+  });
 
   VoiceIntent parse(String transcript, List<VoiceRecipeCandidate> recipes) {
     final text = _normalize(transcript);
@@ -47,7 +53,7 @@ class VoiceIntentParser {
       for (final segment in _segments(stripped)) {
         final words = _contentWords(segment);
         if (words.isEmpty) continue;
-        final match = _matchSegment(words, recipes, protected.names);
+        final match = _matchSegment(words, recipes, protected.names).match;
         if (match != null) {
           matches.add(match);
         } else {
@@ -64,6 +70,7 @@ class VoiceIntentParser {
 
     final meals = <VoiceMealItem>[];
     double? pendingPortions;
+    VoiceMealSlot? mealSlot;
     for (final segment in _segments(protected.text)) {
       final (portions, rest) = _portions(segment);
       final usual = _usual.firstMatch(rest);
@@ -71,14 +78,18 @@ class VoiceIntentParser {
         meals.add(UsualMealItem(_slotOf(rest)));
         continue;
       }
+      mealSlot ??= _slotOf(rest);
       final words = _contentWords(rest);
       if (words.isEmpty) {
         if (portions == null) continue;
         // "..., zwei Portionen" belongs to the recipe before it.
         final last = meals.isEmpty ? null : meals.last;
         if (last is RecipeMealItem && last.portions == null) {
-          meals[meals.length - 1] = RecipeMealItem(
-            last.match,
+          meals.last = RecipeMealItem(last.match, portions: portions);
+        } else if (last is AmbiguousMealItem && last.portions == null) {
+          meals.last = AmbiguousMealItem(
+            last.heard,
+            last.candidates,
             portions: portions,
           );
         } else {
@@ -86,12 +97,23 @@ class VoiceIntentParser {
         }
         continue;
       }
-      final match = _matchSegment(words, recipes, protected.names);
-      if (match == null) continue;
-      meals.add(RecipeMealItem(match, portions: portions ?? pendingPortions));
+      final (:match, :candidates) = _matchSegment(
+        words,
+        recipes,
+        protected.names,
+      );
+      final amount = portions ?? pendingPortions;
       pendingPortions = null;
+      meals.add(
+        match != null
+            ? RecipeMealItem(match, portions: amount)
+            : AmbiguousMealItem(words.join(' '), candidates, portions: amount),
+      );
     }
-    if (meals.isEmpty) return UnknownIntent(transcript);
+    // Words that resemble no recipe at all are not a meal command.
+    if (meals.every((m) => m is AmbiguousMealItem && m.candidates.isEmpty)) {
+      return UnknownIntent(transcript);
+    }
     if (meals.length == 1 && meals.single is RecipeMealItem) {
       final item = meals.single as RecipeMealItem;
       return LogCookedIntent(
@@ -102,15 +124,21 @@ class VoiceIntentParser {
         slot: slot,
       );
     }
-    return LogMealsIntent(transcript, meals: meals, dayOffset: day);
+    return LogMealsIntent(
+      transcript,
+      meals: meals,
+      dayOffset: day,
+      slot: mealSlot,
+    );
   }
 
   // --- Text helpers -------------------------------------------------------
 
   static String _normalize(String s) => s
       .toLowerCase()
-      .replaceAll(RegExp(r'[.!?;:"„“”()]'), ' , ')
-      .replaceAll(',', ' , ')
+      .replaceAll(RegExp(r'[!?;:"„“”()]|\.(?!\d)'), ' , ')
+      // A comma between digits is a decimal one ("1,5 Portionen").
+      .replaceAll(RegExp(r'(?<!\d),|,(?!\d)'), ' , ')
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
 
@@ -129,7 +157,7 @@ class VoiceIntentParser {
   ).split(RegExp(r'[^a-z0-9§]+')).where((w) => w.isNotEmpty).toList();
 
   static final _separators = RegExp(
-    r'\s*(?:,|\bund\b|\band\b|\bsowie\b|\bplus\b|&)\s*',
+    r'\s*(?:(?<!\d),|,(?!\d)|\bund\b|\band\b|\bsowie\b|\bplus\b|&)\s*',
   );
 
   static List<String> _segments(String text) => text
@@ -212,7 +240,8 @@ class VoiceIntentParser {
     'five': 5.0, 'sechs': 6.0, 'six': 6.0, 'sieben': 7.0, 'seven': 7.0,
     'acht': 8.0, 'eight': 8.0, 'neun': 9.0, 'nine': 9.0, 'zehn': 10.0,
     'ten': 10.0, 'halbe': 0.5, 'halb': 0.5, 'half': 0.5,
-    'anderthalb': 1.5, 'eineinhalb': 1.5, 'doppelte': 2.0, 'double': 2.0,
+    'anderthalb': 1.5, 'eineinhalb': 1.5, 'zweieinhalb': 2.5,
+    'doppelte': 2.0, 'double': 2.0,
   };
 
   static final _portionPattern = RegExp(
@@ -250,7 +279,7 @@ class VoiceIntentParser {
     ]..sort((a, b) => b.$1.length.compareTo(a.$1.length));
     // Same words as [_words], but with the separators kept.
     var text =
-        ' ${folded.replaceAll(RegExp(r'[^a-z0-9,&§ ]'), ' ').replaceAll(RegExp(r'\s+'), ' ')} ';
+        ' ${folded.replaceAll(RegExp(r'[^a-z0-9,.&§ ]'), ' ').replaceAll(RegExp(r'\s+'), ' ')} ';
     final names = <String, int>{};
     for (final (name, index) in spoken) {
       final pattern = RegExp('(?<=[ ,])${RegExp.escape(name)}(?=[ ,])');
@@ -262,7 +291,9 @@ class VoiceIntentParser {
     return (text: text.trim(), names: names);
   }
 
-  RecipeMatch? _matchSegment(
+  /// The recipe [words] name, or null with the closest [candidates] when
+  /// no recipe fits confidently.
+  ({RecipeMatch? match, List<RecipeMatch> candidates}) _matchSegment(
     List<String> words,
     List<VoiceRecipeCandidate> recipes,
     Map<String, int> protectedNames,
@@ -270,29 +301,40 @@ class VoiceIntentParser {
     for (final w in words) {
       final index = protectedNames[w];
       if (index != null) {
-        return RecipeMatch(recipe: recipes[index], score: 1);
+        return (
+          match: RecipeMatch(recipe: recipes[index], score: 1),
+          candidates: const [],
+        );
       }
     }
     final plain = words.where((w) => !w.contains('§')).toList();
-    if (plain.isEmpty) return null;
-    RecipeMatch? best;
-    double second = 0;
-    for (final recipe in recipes) {
-      var score = 0.0;
-      for (final name in [recipe.name, ...recipe.aliases]) {
-        score = math.max(score, similarity(_words(name), plain));
-      }
-      if (best == null || score > best.score) {
-        second = best?.score ?? 0;
-        best = RecipeMatch(recipe: recipe, score: score);
-      } else if (score > second) {
-        second = score;
-      }
+    if (plain.isEmpty) return (match: null, candidates: const []);
+    final scored = [
+      for (final recipe in recipes)
+        RecipeMatch(
+          recipe: recipe,
+          score: [
+            recipe.name,
+            ...recipe.aliases,
+          ].map((name) => similarity(_words(name), plain)).fold(0.0, math.max),
+        ),
+    ]..sort((a, b) => b.score.compareTo(a.score));
+    final best = scored.firstOrNull;
+    final second = scored.length > 1 ? scored[1].score : 0.0;
+    // Two recipes fitting about equally is not confident either: better to
+    // ask than to log the wrong one.
+    if (best != null &&
+        best.score >= threshold &&
+        (best.score >= 0.95 || best.score - second >= 0.05)) {
+      return (match: best, candidates: const []);
     }
-    if (best == null || best.score < threshold) return null;
-    // Two recipes fit about equally: better to ask than to log the wrong one.
-    if (best.score < 0.95 && best.score - second < 0.05) return null;
-    return best;
+    return (
+      match: null,
+      candidates: scored
+          .where((m) => m.score >= candidateThreshold)
+          .take(3)
+          .toList(),
+    );
   }
 
   /// How well the [heard] words name a recipe called [name] (0..1):

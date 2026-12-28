@@ -50,6 +50,19 @@ class RecipeMealItem extends VoiceMealItem {
   List<Object?> get props => [match, portions];
 }
 
+/// A name that fits no recipe confidently. [candidates] are the closest
+/// recipes (best first, possibly none) for the user to pick from.
+class AmbiguousMealItem extends VoiceMealItem {
+  final String heard;
+  final List<RecipeMatch> candidates;
+  final double? portions;
+
+  const AmbiguousMealItem(this.heard, this.candidates, {this.portions});
+
+  @override
+  List<Object?> get props => [heard, candidates, portions];
+}
+
 /// "Übliches Frühstück" / "usual breakfast": whatever the user usually
 /// logs for that slot. [slot] is null for a plain "das Übliche".
 class UsualMealItem extends VoiceMealItem {
@@ -98,14 +111,19 @@ class LogMealsIntent extends VoiceIntent {
   final List<VoiceMealItem> meals;
   final int dayOffset;
 
+  /// The slot named outside the usual-meal items, for the other items and
+  /// a plain "das Übliche".
+  final VoiceMealSlot? slot;
+
   const LogMealsIntent(
     super.transcript, {
     required this.meals,
     this.dayOffset = 0,
+    this.slot,
   });
 
   @override
-  List<Object?> get props => [transcript, meals, dayOffset];
+  List<Object?> get props => [transcript, meals, dayOffset, slot];
 }
 
 /// "Was kochen wir heute?"

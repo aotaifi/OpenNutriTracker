@@ -18,6 +18,7 @@ import 'package:opennutritracker/core/data/dbo/weight_log_dbo.dart';
 import 'package:opennutritracker/core/utils/hive_storage_integrity_exception.dart';
 import 'package:opennutritracker/features/store_prices/data/dbo/cooked_recipe_log_dbo.dart';
 import 'package:opennutritracker/features/store_prices/data/dbo/store_product_dbo.dart';
+import 'package:opennutritracker/features/voice_commands/data/voice_settings_dbo.dart';
 import 'package:opennutritracker/hive_registrar.g.dart';
 
 /// Owns every Hive box the app uses.
@@ -88,6 +89,8 @@ class HiveDBProvider extends ChangeNotifier {
   // Sharing settings and sync bookkeeping (ShareSyncStore). Global: the
   // share is per device, not per profile.
   static const shareSyncBoxName = 'ShareSyncBox';
+  // Voice command settings, keyed by profile id.
+  static const voiceSettingsBoxName = 'VoiceSettingsBox';
 
   // The base names of every per-profile box, used when opening, closing,
   // or deleting a profile's box-set. The custom-meal, recipe and
@@ -122,6 +125,7 @@ class HiveDBProvider extends ChangeNotifier {
   late final Box<String> priceSourceFailureBox;
   late final Box<CookedRecipeLogDBO> cookedRecipeLogBox;
   late final Box<String> shareSyncBox;
+  late final Box<VoiceSettingsDBO> voiceSettingsBox;
 
   // Per-profile boxes. Nullable rather than `late` so that a read during
   // the brief close/open window of a profile switch throws a descriptive
@@ -211,6 +215,7 @@ class HiveDBProvider extends ChangeNotifier {
     priceSourceFailureBox = await _openEncryptedBox(priceSourceFailureBoxName);
     cookedRecipeLogBox = await _openEncryptedBox(cookedRecipeLogBoxName);
     shareSyncBox = await _openEncryptedBox(shareSyncBoxName);
+    voiceSettingsBox = await _openEncryptedBox(voiceSettingsBoxName);
   }
 
   /// Opens the per-profile box-set for [profileId] / [boxSuffix] and

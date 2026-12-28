@@ -54,6 +54,7 @@ import 'package:opennutritracker/features/settings/presentation/widgets/per_meal
 import 'package:opennutritracker/features/settings/presentation/widgets/settings_rows.dart';
 import 'package:opennutritracker/features/settings/presentation/support/support_screen.dart';
 import 'package:opennutritracker/features/sync/presentation/share_settings_screen.dart';
+import 'package:opennutritracker/features/voice_commands/presentation/voice_settings_screen.dart';
 
 /// What the settings route was opened *for*.
 ///
@@ -599,6 +600,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       badge: S.of(context).aiAssistExperimentalLabel,
                       onTap: () => _openAiAssistDialog(context),
                     ),
+                  SettingsTile(
+                    identifier: 'settings-voice-commands',
+                    palette: palette,
+                    icon: Icons.mic_rounded,
+                    title: S.of(context).voiceCommandSettingsTitle,
+                    subtitle: S.of(context).voiceCommandSettingsSubtitle,
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const VoiceSettingsScreen(),
+                      ),
+                    ),
+                  ),
                   SettingsTile(
                     identifier: 'settings-import-custom-food',
                     palette: palette,

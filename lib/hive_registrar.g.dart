@@ -27,6 +27,7 @@ import 'package:opennutritracker/core/data/dbo/water_intake_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/weight_log_dbo.dart';
 import 'package:opennutritracker/features/store_prices/data/dbo/cooked_recipe_log_dbo.dart';
 import 'package:opennutritracker/features/store_prices/data/dbo/store_product_dbo.dart';
+import 'package:opennutritracker/features/voice_commands/data/voice_settings_dbo.dart';
 
 extension HiveRegistrar on HiveInterface {
   void registerAdapters() {
@@ -54,6 +55,7 @@ extension HiveRegistrar on HiveInterface {
     registerAdapter(UserGenderDBOAdapter());
     registerAdapter(UserPALDBOAdapter());
     registerAdapter(UserWeightGoalDBOAdapter());
+    registerAdapter(VoiceSettingsDBOAdapter());
     registerAdapter(WaterIntakeDBOAdapter());
     registerAdapter(WeightLogDBOAdapter());
   }
@@ -85,6 +87,7 @@ extension IsolatedHiveRegistrar on IsolatedHiveInterface {
     registerAdapter(UserGenderDBOAdapter());
     registerAdapter(UserPALDBOAdapter());
     registerAdapter(UserWeightGoalDBOAdapter());
+    registerAdapter(VoiceSettingsDBOAdapter());
     registerAdapter(WaterIntakeDBOAdapter());
     registerAdapter(WeightLogDBOAdapter());
   }

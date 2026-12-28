@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:opennutritracker/features/add_meal/data/voice/speech_to_text_dictation_service.dart';
 import 'package:opennutritracker/features/add_meal/domain/voice/dictation_service.dart';
@@ -9,6 +10,8 @@ import 'package:speech_to_text/speech_to_text.dart';
 class _FakeSpeech extends Fake implements SpeechToText {
   final localesReply = Completer<List<LocaleName>>();
   int listens = 0;
+  final onDevice = <bool>[];
+  bool refuseOnDevice = false;
 
   @override
   SpeechErrorListener? errorListener;
@@ -34,6 +37,12 @@ class _FakeSpeech extends Fake implements SpeechToText {
   dynamic noSuchMethod(Invocation invocation) {
     if (invocation.memberName == #listen) {
       listens++;
+      final options =
+          invocation.namedArguments[#listenOptions] as SpeechListenOptions;
+      onDevice.add(options.onDevice);
+      if (options.onDevice && refuseOnDevice) {
+        return Future<void>.error(ListenFailedException('no on-device'));
+      }
       return Future<void>.value();
     }
     return super.noSuchMethod(invocation);
@@ -75,5 +84,34 @@ void main() {
     await starting;
 
     expect(speech.listens, 1);
+  });
+
+  group('on iOS', () {
+    setUp(() => debugDefaultTargetPlatformOverride = TargetPlatform.iOS);
+    tearDown(() => debugDefaultTargetPlatformOverride = null);
+
+    Future<void> start(SpeechToTextDictationService service) =>
+        service.startSegment(
+          language: DictationLanguage.english,
+          onResult: (_) {},
+          onSegmentEnd: () {},
+        );
+
+    test('recognition stays on the device', () async {
+      final speech = _FakeSpeech()
+        ..localesReply.complete([LocaleName('en_US', 'English')]);
+      await start(SpeechToTextDictationService(speech));
+      expect(speech.onDevice, [true]);
+    });
+
+    test('a language the device cannot recognize falls back once', () async {
+      final speech = _FakeSpeech()
+        ..refuseOnDevice = true
+        ..localesReply.complete([LocaleName('en_US', 'English')]);
+      final service = SpeechToTextDictationService(speech);
+      await start(service);
+      await start(service);
+      expect(speech.onDevice, [true, false, false]);
+    });
   });
 }

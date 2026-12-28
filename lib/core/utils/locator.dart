@@ -96,6 +96,9 @@ import 'package:opennutritracker/features/store_prices/domain/usecase/log_cooked
 import 'package:opennutritracker/features/store_prices/domain/usecase/search_store_products_usecase.dart';
 import 'package:opennutritracker/features/store_prices/presentation/bloc/recipe_price_cubit.dart';
 import 'package:opennutritracker/features/store_prices/presentation/bloc/shopping_list_cubit.dart';
+import 'package:opennutritracker/features/voice_commands/data/voice_settings_data_source.dart';
+import 'package:opennutritracker/features/voice_commands/domain/suggest_recipes_usecase.dart';
+import 'package:opennutritracker/features/voice_commands/domain/usual_meal_usecase.dart';
 import 'package:opennutritracker/features/store_prices/presentation/bloc/store_product_search_cubit.dart';
 import 'package:http/http.dart' as http;
 import 'package:opennutritracker/core/utils/ai_credential_storage.dart';
@@ -756,6 +759,26 @@ Future<void> initLocator() async {
     ),
   );
   locator.registerFactory(() => WeekPlanCubit(locator(), locator(), locator()));
+
+  // Voice commands
+  locator.registerLazySingleton(
+    () => VoiceSettingsDataSource(
+      hiveDBProvider.voiceSettingsBox,
+      () => hiveDBProvider.activeProfileId,
+    ),
+  );
+  locator.registerLazySingleton(() => UsualMealUseCase(locator(), locator()));
+  locator.registerLazySingleton(
+    () => SuggestRecipesUseCase(
+      locator(),
+      locator(),
+      locator(),
+      locator(),
+      locator(),
+      locator(),
+      locator(),
+    ),
+  );
 
   // Repositories
   locator.registerLazySingleton(() => ConfigRepository(locator()));
