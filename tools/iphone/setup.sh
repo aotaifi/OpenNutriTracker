@@ -94,8 +94,15 @@ command -v pod >/dev/null 2>&1 || brew install cocoapods
 command -v rsync >/dev/null 2>&1 || brew install rsync
 
 if [ ! -f "$REPO_DIR/.env" ]; then
-  cp "$REPO_DIR/.env.example" "$REPO_DIR/.env"
-  info ".env aus .env.example angelegt (Platzhalter reichen für die App)."
+  # The same stub values CI builds and boots with. Not .env.example: its
+  # "DNS_URL"/"PROJECT_URL" are not even URLs, and a release build hands them
+  # to Sentry (after the crash-report opt-in) and to Supabase at start-up.
+  cat > "$REPO_DIR/.env" <<'ENV'
+SENTRY_DNS="https://stub@sentry.io/0"
+SUPABASE_PROJECT_URL="https://stub.supabase.co"
+SUPABASE_PROJECT_ANON_KEY="sideload-stub"
+ENV
+  info ".env mit Platzhaltern angelegt (reichen für die App)."
 fi
 
 say "3/7  Apple-ID in Xcode (einmalig)"
@@ -227,7 +234,10 @@ cat > "$ONT_PLIST" <<PLIST
 PLIST
 plutil -lint "$ONT_PLIST" >/dev/null
 launchctl bootout "gui/$(id -u)/$ONT_LABEL" 2>/dev/null || true
-launchctl bootstrap "gui/$(id -u)" "$ONT_PLIST"
+# bootstrap right after bootout can fail with "Input/output error" while the
+# old job is still being torn down; one retry covers it.
+launchctl bootstrap "gui/$(id -u)" "$ONT_PLIST" 2>/dev/null ||
+  { sleep 2; launchctl bootstrap "gui/$(id -u)" "$ONT_PLIST"; }
 info "Hintergrund-Job aktiv ($ONT_LABEL)."
 
 say "Fertig ✓"
