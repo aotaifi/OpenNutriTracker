@@ -86,6 +86,15 @@ class RecipeListItem extends StatelessWidget {
                   ],
                 ),
               ),
+              if (recipe.shared) ...[
+                const SizedBox(width: Dimens.spacing8),
+                Icon(
+                  Icons.group_outlined,
+                  color: palette.textMuted,
+                  size: 20,
+                  semanticLabel: S.of(context).recipeSharedLabel,
+                ),
+              ],
               const SizedBox(width: Dimens.spacing8),
               isSelected
                   ? Icon(Icons.check_circle_rounded, color: accent, size: 24)

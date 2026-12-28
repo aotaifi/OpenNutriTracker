@@ -37,6 +37,9 @@ class RecipeBuilderBloc
         clearImagePath: event.imagePath == null,
       ));
     });
+    on<UpdateSharedEvent>(
+      (event, emit) => emit(state.copyWith(shared: event.shared)),
+    );
     on<AddIngredientEvent>(_onAddIngredient);
     on<UpdateIngredientEvent>(_onUpdateIngredient);
     on<RemoveIngredientEvent>(_onRemoveIngredient);
@@ -83,6 +86,7 @@ class RecipeBuilderBloc
           aggregatedNutrimentsPer100: r.aggregatedNutrimentsPer100,
           isExistingRecipe: !isDuplicate,
           tags: r.tags,
+          shared: r.shared,
           // Duplicates start without an image — the photo is tied to the
           // original recipe id and copying it isn't worth the disk churn
           // here. The user can attach a fresh photo to the new recipe.
@@ -247,6 +251,7 @@ class RecipeBuilderBloc
         servingsCount: state.servingsCount,
         tags: state.tags,
         imagePath: state.imagePath,
+        shared: state.shared,
       );
       await _saveUseCase.save(
         recipe,

@@ -117,6 +117,7 @@ import 'package:opennutritracker/features/sync/data/nextcloud_share_sync_backend
 import 'package:opennutritracker/features/sync/data/share_sync_store.dart';
 import 'package:opennutritracker/features/sync/domain/usecase/sync_share_usecase.dart';
 import 'package:opennutritracker/features/sync/presentation/share_sync_cubit.dart';
+import 'package:opennutritracker/features/sync/presentation/week_plan_cubit.dart';
 import 'package:opennutritracker/core/utils/widget/calorie_widget_writer.dart';
 import 'package:opennutritracker/features/activity_detail/presentation/bloc/activity_detail_bloc.dart';
 import 'package:opennutritracker/features/trends/presentation/bloc/trends_bloc.dart';
@@ -747,6 +748,7 @@ Future<void> initLocator() async {
       hiveDBProvider.recipeBox.watch(),
     ),
   );
+  locator.registerFactory(() => WeekPlanCubit(locator(), locator(), locator()));
 
   // Repositories
   locator.registerLazySingleton(() => ConfigRepository(locator()));

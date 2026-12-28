@@ -18,6 +18,7 @@ class RecipeBuilderState extends Equatable {
   final MealNutrimentsEntity aggregatedNutrimentsPer100;
   final List<String> tags;
   final String? imagePath;
+  final bool shared;
   final bool isExistingRecipe;
   final bool isSaving;
   final bool didSave;
@@ -35,6 +36,7 @@ class RecipeBuilderState extends Equatable {
     required this.aggregatedNutrimentsPer100,
     required this.tags,
     required this.imagePath,
+    this.shared = false,
     required this.isExistingRecipe,
     required this.isSaving,
     required this.didSave,
@@ -71,6 +73,7 @@ class RecipeBuilderState extends Equatable {
     MealNutrimentsEntity? aggregatedNutrimentsPer100,
     List<String>? tags,
     String? imagePath,
+    bool? shared,
     bool? isExistingRecipe,
     bool? isSaving,
     bool? didSave,
@@ -94,6 +97,7 @@ class RecipeBuilderState extends Equatable {
           aggregatedNutrimentsPer100 ?? this.aggregatedNutrimentsPer100,
       tags: tags ?? this.tags,
       imagePath: clearImagePath ? null : (imagePath ?? this.imagePath),
+      shared: shared ?? this.shared,
       isExistingRecipe: isExistingRecipe ?? this.isExistingRecipe,
       isSaving: isSaving ?? this.isSaving,
       didSave: didSave ?? this.didSave,
@@ -115,6 +119,7 @@ class RecipeBuilderState extends Equatable {
         totalWeightOverridden,
         tags,
         imagePath,
+        shared,
       ];
 
   @override
@@ -129,6 +134,7 @@ class RecipeBuilderState extends Equatable {
         aggregatedNutrimentsPer100,
         tags,
         imagePath,
+        shared,
         isExistingRecipe,
         isSaving,
         didSave,

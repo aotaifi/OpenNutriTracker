@@ -135,6 +135,19 @@ void main() {
       expect(repo.saved.single.id, isNotEmpty);
     });
 
+    test('a new recipe is private until shared, and saves the choice',
+        () async {
+      expect(bloc.state.shared, isFalse);
+      bloc.add(const UpdateNameEvent('Curry'));
+      bloc.add(AddIngredientEvent(meal: _meal('rice'), amount: 100, unit: 'g'));
+      bloc.add(const UpdateSharedEvent(true));
+      await Future<void>.delayed(Duration.zero);
+      bloc.add(const SaveRecipeEvent());
+      await Future<void>.delayed(Duration.zero);
+
+      expect(repo.saved.single.shared, isTrue);
+    });
+
     test('initialize with existing recipe sets isExistingRecipe', () async {
       final existing = RecipeEntity(
         id: 'existing-1',
