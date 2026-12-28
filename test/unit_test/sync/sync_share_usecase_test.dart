@@ -492,6 +492,24 @@ void main() {
       expect(backend.puts, isEmpty);
       expect(backend.gets.where((p) => p.startsWith('prices/')), isEmpty);
     });
+
+    test('skips a price file with anything but receipt prices', () async {
+      final envelope = PriceSyncCodec.encode([
+        _price('MILCH', 99, DateTime(2026, 12, 15)),
+      ], now: _now).toJson();
+      ((envelope['data'] as Map)['products'] as List).add({
+        'productId': 'op:4000000000000',
+        'name': 'Milch',
+        'priceCents': 1,
+        'fetchedAt': _now.toUtc().toIso8601String(),
+      });
+      backend.seed(SyncPaths.devicePrices('other'), envelope);
+
+      final skipped = await sync.run(backend);
+
+      expect(skipped.single, startsWith(SyncPaths.devicePrices('other')));
+      expect(prices.allFor(StoreEntity.edeka), isEmpty);
+    });
   });
 
   group('recordCooked', () {

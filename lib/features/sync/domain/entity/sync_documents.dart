@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:equatable/equatable.dart';
 import 'package:opennutritracker/core/data/dbo/recipe_dbo.dart';
 import 'package:opennutritracker/core/domain/entity/recipe_entity.dart';
+import 'package:opennutritracker/features/store_prices/domain/entity/edeka_product_source.dart';
 import 'package:opennutritracker/features/store_prices/domain/entity/store_product_entity.dart';
 import 'package:opennutritracker/features/sync/domain/sync_backend.dart';
 
@@ -413,7 +414,10 @@ abstract final class PriceSyncCodec {
     final comparison = json['comparisonPriceCents'];
     final at = json['fetchedAt'];
     final fetchedAt = at is String ? DateTime.tryParse(at) : null;
+    // Only receipt prices are shared; anything else would overwrite
+    // this phone's own price cache.
     if (id is! String ||
+        EdekaProductSource.ofId(id) != EdekaProductSource.ebon ||
         name is! String ||
         (size != null && size is! String) ||
         price is! int ||
