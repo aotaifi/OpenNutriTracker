@@ -108,6 +108,11 @@ dependencies:
   # newer than the pinned archive 4.2.0.
   pdfrx: ^2.4.8
 
+  # Parses WebDAV PROPFIND responses for recipe / week-plan sync through a
+  # Nextcloud public share (lib/features/sync). Already in the lock via
+  # flutter_svg.
+  xml: ^6.6.1
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
