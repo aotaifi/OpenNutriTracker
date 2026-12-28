@@ -75,10 +75,11 @@ abstract final class EbonFormat {
   );
 
   /// Payment, change and tax-table lines. They follow the total, so they
-  /// only matter when the total line was not recognised: they still end
-  /// the item block, so "Bar € 10,00" never becomes a product.
+  /// only matter when the total line was not recognised: after the first
+  /// item they still end the item block, so "Bar € 10,00" never becomes a
+  /// product. Before it they are header lines ("Steuer-Nr. ...").
   static final paymentOrTaxLine = RegExp(
-    r'^(?:Geg(?:\.|eben)|Bar\b|R(?:ü|ue)ckgeld|Zur(?:ü|ue)ck|EC-?Cash|'
+    r'^(?:Geg(?:\.|eben)|Bar(?:\s+(?:EUR|€|\d)|$)|R(?:ü|ue)ckgeld|Zur(?:ü|ue)ck|EC-?Cash|'
     r'Girocard|Kartenzahlung|MwSt|Steuer\b|Netto\b|Brutto\b|[A-D]\s*=\s*\d)',
     caseSensitive: false,
   );
@@ -156,7 +157,9 @@ abstract final class EbonReceiptParser {
         if (amount != null) total = _cents(amount);
         break;
       }
-      if (EbonFormat.paymentOrTaxLine.hasMatch(line)) break;
+      if (items.isNotEmpty && EbonFormat.paymentOrTaxLine.hasMatch(line)) {
+        break;
+      }
       if (EbonFormat.ignoredLine.hasMatch(line)) continue;
       final count = EbonFormat.itemCountLine.firstMatch(line);
       if (count != null) {

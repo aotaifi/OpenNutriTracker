@@ -266,6 +266,18 @@ A= 7,0%    2,14   0,15   2,29
       expect(r.isUncertain, isTrue);
     });
 
+    test('payment and tax words only end the items after the first one', () {
+      final r = EbonReceiptParser.parse('''
+EDEKA Muster
+Steuer-Nr. 123/456/78901
+BUTTER                   2,29 A
+BAR-B-Q SAUCE            1,99 A
+SUMME                    4,28
+''');
+      expect(r.items.map((i) => i.name), ['BUTTER', 'BAR-B-Q SAUCE']);
+      expect(r.sumMatchesTotal, isTrue);
+    });
+
     test('a quantity line with a total and no name stays unparsed', () {
       final r = EbonReceiptParser.parse('''
 BUTTER                   2,29 A
