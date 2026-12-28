@@ -131,6 +131,9 @@ class _ShareSettingsScreenState extends State<ShareSettingsScreen> {
     return name.isEmpty ? S.of(context).shareSyncPersonLabel(index + 1) : name;
   }
 
+  static Widget _label(String text) =>
+      Text(text, maxLines: 1, overflow: TextOverflow.ellipsis);
+
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
@@ -186,7 +189,7 @@ class _ShareSettingsScreenState extends State<ShareSettingsScreen> {
             child: SegmentedButton<int>(
               segments: [
                 for (final i in [0, 1])
-                  ButtonSegment(value: i, label: Text(_name(i))),
+                  ButtonSegment(value: i, label: _label(_name(i))),
               ],
               selected: {_members.me},
               onSelectionChanged: (v) =>
@@ -200,7 +203,8 @@ class _ShareSettingsScreenState extends State<ShareSettingsScreen> {
               padding: const EdgeInsets.only(top: Dimens.spacing8),
               child: Row(
                 children: [
-                  Expanded(
+                  SizedBox(
+                    width: 48,
                     child: Text(
                       // 2024-01-01 was a Monday.
                       weekday.format(DateTime(2024, 1, day)),
@@ -208,21 +212,26 @@ class _ShareSettingsScreenState extends State<ShareSettingsScreen> {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  Semantics(
-                    identifier: 'share-sync-day-$day',
-                    child: SegmentedButton<int>(
-                      showSelectedIcon: false,
-                      segments: [
-                        for (final i in [0, 1])
-                          ButtonSegment(value: i, label: Text(_name(i))),
-                        ButtonSegment(
-                          value: -1,
-                          label: Text(s.shareSyncFreeDayLabel),
-                        ),
-                      ],
-                      selected: {_members.cooks[day] ?? -1},
-                      onSelectionChanged: (v) =>
-                          _setCook(day, v.single < 0 ? null : v.single),
+                  // Expanded so that long names shrink the segments
+                  // instead of overflowing the row on small phones.
+                  Expanded(
+                    child: Semantics(
+                      identifier: 'share-sync-day-$day',
+                      container: true,
+                      child: SegmentedButton<int>(
+                        showSelectedIcon: false,
+                        segments: [
+                          for (final i in [0, 1])
+                            ButtonSegment(value: i, label: _label(_name(i))),
+                          ButtonSegment(
+                            value: -1,
+                            label: _label(s.shareSyncFreeDayLabel),
+                          ),
+                        ],
+                        selected: {_members.cooks[day] ?? -1},
+                        onSelectionChanged: (v) =>
+                            _setCook(day, v.single < 0 ? null : v.single),
+                      ),
                     ),
                   ),
                 ],
