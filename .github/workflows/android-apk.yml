@@ -1,0 +1,171 @@
+# Sideload APK for the fork: every push to `main` builds a release APK and
+# replaces the asset on ONE rolling GitHub Release (tag `latest-apk`), so the
+# Android user always taps the same link:
+#
+#   https://github.com/<owner>/<repo>/releases/download/latest-apk/OpenNutriTracker.apk
+#
+# Flavor `develop` (applicationId ...opennutritracker.develop, label
+# "ONT Develop") on purpose: it installs NEXT TO a Play Store copy instead of
+# colliding with it.
+#
+# Signing. Android only accepts an update signed with the same key as the
+# installed app, so the key must be stable across builds:
+#   - With the repository secrets ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD,
+#     ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD (create them with
+#     tools/android/create-sideload-keystore.sh), every build uses that key.
+#   - Without them, a throwaway key is generated per run. That APK installs,
+#     but the NEXT one will not install over it (uninstall first, losing app
+#     data). The job summary warns loudly in that case.
+#
+# Runs in the fork only; upstream ships through Play (default_workflow.yml).
+name: Android APK (sideload)
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-apk
+  cancel-in-progress: true
+
+env:
+  APK_FLAVOR: develop
+  RELEASE_TAG: latest-apk
+  APK_NAME: OpenNutriTracker.apk
+
+jobs:
+  build-and-publish:
+    if: github.repository != 'simonoppowa/OpenNutriTracker'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write # create/update the rolling release
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup Java (Temurin)
+        uses: actions/setup-java@v6.1.0
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Flutter + cache packages
+        uses: ./.github/actions/setup-flutter-cache
+
+      - name: Cache Gradle
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('android/**/*.gradle*', 'android/**/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
+
+      # The fork has no Sentry/Supabase project. Stub values compile; the
+      # features behind them stay inert. Real values can be supplied as
+      # secrets of the same names.
+      - name: Generate .env
+        uses: ./.github/actions/write-env-file
+        with:
+          sentry_dns: ${{ secrets.SENTRY_DNS || 'https://stub@sentry.io/0' }}
+          supabase_project_url: ${{ secrets.SUPABASE_PROJECT_URL || 'https://stub.supabase.co' }}
+          supabase_project_anon_key: ${{ secrets.SUPABASE_PROJECT_ANON_KEY || 'sideload-stub' }}
+
+      - name: Prepare signing key
+        id: signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          keystore="$RUNNER_TEMP/sideload.jks"
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$keystore"
+            store_pw="$KEYSTORE_PASSWORD"; alias="$KEY_ALIAS"; key_pw="${KEY_PASSWORD:-$KEYSTORE_PASSWORD}"
+            echo "stable=true" >> "$GITHUB_OUTPUT"
+          else
+            store_pw="throwaway-$GITHUB_RUN_ID"; alias=sideload; key_pw="$store_pw"
+            keytool -genkeypair -noprompt -keystore "$keystore" -storetype PKCS12 \
+              -alias "$alias" -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "$store_pw" -keypass "$key_pw" -dname "CN=OpenNutriTracker sideload"
+            echo "stable=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::No ANDROID_KEYSTORE_BASE64 secret: signed with a throwaway key. The next APK will not install over this one."
+          fi
+          # android/app/build.gradle reads android/key.properties for the
+          # release signingConfig; storeFile is resolved relative to android/app.
+          {
+            echo "storeFile=$keystore"
+            echo "storePassword=$store_pw"
+            echo "keyAlias=$alias"
+            echo "keyPassword=$key_pw"
+          } > android/key.properties
+
+      - name: Install Flutter packages
+        run: flutter pub get
+
+      - name: Generate localizations
+        run: flutter gen-l10n
+
+      - name: Generate code
+        run: dart run build_runner build --delete-conflicting-outputs
+
+      - name: Build release APK
+        run: flutter build apk --release --flavor "$APK_FLAVOR"
+
+      - name: Publish to the rolling release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          STABLE_KEY: ${{ steps.signing.outputs.stable }}
+        run: |
+          set -euo pipefail
+          apk=$(find build/app/outputs/flutter-apk -name "app-${APK_FLAVOR}-release.apk" | head -n1)
+          if [ -z "$apk" ]; then
+            apk=$(find build/app/outputs -name '*release*.apk' | head -n1)
+          fi
+          [ -n "$apk" ] || { echo "::error::No release APK found under build/app/outputs"; exit 1; }
+          cp "$apk" "$RUNNER_TEMP/$APK_NAME"
+
+          version=$(awk '/^version:/ {print $2}' pubspec.yaml)
+          short_sha=${GITHUB_SHA:0:7}
+          if [ "$STABLE_KEY" = true ]; then
+            key_note="Signiert mit dem festen Fork-Schlüssel – Updates installieren sich einfach drüber."
+          else
+            key_note="⚠️ Wegwerf-Schlüssel (Secret ANDROID_KEYSTORE_BASE64 fehlt): vor dem Installieren die alte Version deinstallieren."
+          fi
+          notes="Immer die neueste Version / always the latest build.
+
+          **Installieren:** Link auf dem Handy öffnen → APK laden → öffnen → bei Nachfrage *Installation aus dieser Quelle erlauben*.
+
+          https://github.com/${GITHUB_REPOSITORY}/releases/download/${RELEASE_TAG}/${APK_NAME}
+
+          Version \`${version}\`, Commit \`${short_sha}\`, gebaut $(date -u '+%Y-%m-%d %H:%M UTC').
+
+          ${key_note}"
+
+          # Move the tag to this commit, then create the release once and
+          # replace its single asset on every later run.
+          git tag -f "$RELEASE_TAG" "$GITHUB_SHA"
+          git push -f origin "refs/tags/$RELEASE_TAG"
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release edit "$RELEASE_TAG" --title "Android APK (latest)" --notes "$notes" --prerelease
+          else
+            gh release create "$RELEASE_TAG" --title "Android APK (latest)" --notes "$notes" --prerelease --target "$GITHUB_SHA"
+          fi
+          gh release upload "$RELEASE_TAG" "$RUNNER_TEMP/$APK_NAME" --clobber
+
+          {
+            echo "### Android APK"
+            echo
+            echo "Download: https://github.com/${GITHUB_REPOSITORY}/releases/download/${RELEASE_TAG}/${APK_NAME}"
+            echo
+            echo "$key_note"
+          } >> "$GITHUB_STEP_SUMMARY"

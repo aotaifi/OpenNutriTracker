@@ -34,6 +34,7 @@ concurrency:
 jobs:
   merge:
     if: >-
+      github.repository == 'simonoppowa/OpenNutriTracker' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.head.ref == 'weblate-opennutritracker-app' &&
       github.event.pull_request.user.login == 'hosted-weblate[bot]'

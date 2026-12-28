@@ -480,6 +480,7 @@ jobs:
     # dedup would fold unrelated refs into one thread.
     if: >-
       ${{ !cancelled()
+      && github.repository == 'simonoppowa/OpenNutriTracker'
       && github.ref == 'refs/heads/main'
       && github.event_name != 'pull_request'
       && needs.ios-integration-tests-result.result == 'failure' }}
@@ -811,7 +812,11 @@ jobs:
     # No `!cancelled()` here, unlike the five below, and that is not an
     # oversight: this job has no `needs:`, so there is no upstream skip for
     # GitHub's implicit `success()` to inherit and nothing to escape.
+    #
+    # Upstream only: a fork has no store credentials. Skipping the gate skips
+    # the whole deploy chain, and release-summary reports it without failing.
     if: |
+      github.repository == 'simonoppowa/OpenNutriTracker' &&
       github.ref == 'refs/heads/main' &&
       (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest

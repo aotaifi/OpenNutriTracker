@@ -83,7 +83,8 @@ jobs:
         run: dart run tool/policy_snapshot.dart --check
 
   snapshot:
-    if: github.event_name != 'pull_request'
+    # Upstream only: it commits to upstream's `develop` on a schedule.
+    if: github.event_name != 'pull_request' && github.repository == 'simonoppowa/OpenNutriTracker'
     runs-on: ubuntu-latest
     permissions:
       contents: write
