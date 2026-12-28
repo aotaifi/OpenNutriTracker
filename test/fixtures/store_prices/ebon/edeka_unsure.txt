@@ -1,0 +1,17 @@
+EDEKA
+Beispielplatz 3
+12345 Musterdorf
+                                        €
+Spaghetti 500g               € 1,29 A
+Tomaten passiert             € 0,89 A
+Parmesan gerieben            € 2,49 A
+Zucchini                     € 1,98 A
+2 Stk x 0,99
+Olivenöl nativ
+2,6I A
+Spülmittel                   € 1,45 B
+Posten: 7
+SUMME                        € 10,71
+Gegeben                      € 15,00
+Zurück                       €  4,29
+20.12.2026 11:03  Bon-Nr. 233
