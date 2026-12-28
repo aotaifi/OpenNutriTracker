@@ -282,6 +282,16 @@ void main() {
       );
     });
 
+    test('a body that is not UTF-8 is a typed error', () async {
+      final provider = AldiSuedPriceProvider(
+        MockClient((_) async => http.Response.bytes([0xff, 0xfe, 0x7b], 200)),
+      );
+      expect(
+        () => provider.search('milch'),
+        throwsA(isA<StorePriceFormatException>()),
+      );
+    });
+
     test('a transport failure is a network error', () async {
       final provider = AldiSuedPriceProvider(
         MockClient((_) async => throw const SocketException('offline')),

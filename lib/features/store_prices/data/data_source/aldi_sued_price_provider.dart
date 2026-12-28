@@ -85,7 +85,13 @@ class AldiSuedPriceProvider implements StorePriceProvider {
         statusCode: response.statusCode,
       );
     }
-    return utf8.decode(response.bodyBytes);
+    try {
+      return utf8.decode(response.bodyBytes);
+    } on FormatException catch (e) {
+      // Must stay a StorePriceException: callers only catch those, and an
+      // escaping FormatException left the price refresh spinning forever.
+      throw StorePriceFormatException('body', 'not UTF-8 (${e.message})');
+    }
   }
 
   /// Parses a raw search response. Public for tests.
