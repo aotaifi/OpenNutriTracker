@@ -1,0 +1,916 @@
+{
+ "meta": {
+  "pagination": {
+   "offset": 0,
+   "limit": 12,
+   "totalCount": 11
+  }
+ },
+ "data": [
+  {
+   "sku": "000000000764743005",
+   "name": "Glasbehälter, Haferflockenglas, Grün",
+   "brandName": "CROFTON",
+   "urlSlugText": "crofton-glasbehaelter-haferflockenglas-gruen",
+   "urlSlugTextAlternatives": [],
+   "ageRestriction": null,
+   "alcohol": null,
+   "discontinued": false,
+   "discontinuedNote": null,
+   "notForSale": true,
+   "notForSaleReason": null,
+   "quantityMin": 1,
+   "quantityMax": 99,
+   "quantityInterval": 1,
+   "quantityDefault": 1,
+   "quantityUnit": "ea",
+   "weightType": "0",
+   "sellingSize": null,
+   "energyClass": null,
+   "onSaleDateDisplay": "Verfügbar ab 07.01.2027",
+   "onSaleDate": "2027-01-07",
+   "isAbstract": false,
+   "abstractSku": "000000000000764743",
+   "isDropship": false,
+   "sellingUnitDisplay": null,
+   "contentUnit": null,
+   "price": {
+    "amount": 199,
+    "amountRelevant": 199,
+    "amountRelevantDisplay": "1,99 €",
+    "bottleDeposit": 0,
+    "bottleDepositDisplay": "0,00 €",
+    "comparison": null,
+    "comparisonDisplay": null,
+    "currencyCode": "EUR",
+    "currencySymbol": "€",
+    "perUnit": null,
+    "perUnitDisplay": null,
+    "wasPriceDisplay": null,
+    "additionalInfo": null,
+    "savingsDisplay": null,
+    "bottleDepositType": null,
+    "feeText": null
+   },
+   "countryExtensions": null,
+   "categories": [
+    {
+     "id": "1588161426583075",
+     "name": "Küche & Backen",
+     "urlSlugText": "kueche-backen"
+    }
+   ],
+   "badges": [
+    {
+     "position": "4",
+     "items": [
+      {
+       "url": null,
+       "alt": null,
+       "displayText": "Aktion",
+       "color": "red",
+       "mimeType": "text/plain"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "sku": "000000000000577773",
+   "name": "Bio-Haferflocken zart 500 g",
+   "brandName": "NUR NUR NATUR",
+   "urlSlugText": "nur-nur-natur-bio-haferflocken-zart-500-g",
+   "urlSlugTextAlternatives": [],
+   "ageRestriction": null,
+   "alcohol": null,
+   "discontinued": false,
+   "discontinuedNote": null,
+   "notForSale": true,
+   "notForSaleReason": null,
+   "quantityMin": 1,
+   "quantityMax": 99,
+   "quantityInterval": 1,
+   "quantityDefault": 1,
+   "quantityUnit": "ea",
+   "weightType": "0",
+   "sellingSize": "500 g",
+   "energyClass": null,
+   "onSaleDateDisplay": null,
+   "onSaleDate": null,
+   "isAbstract": false,
+   "abstractSku": "000000000000577773A",
+   "isDropship": false,
+   "sellingUnitDisplay": null,
+   "contentUnit": "kg",
+   "price": {
+    "amount": 85,
+    "amountRelevant": 85,
+    "amountRelevantDisplay": "0,85 €",
+    "bottleDeposit": 0,
+    "bottleDepositDisplay": "0,00 €",
+    "comparison": 170,
+    "comparisonDisplay": "1,70 €/1 kg",
+    "currencyCode": "EUR",
+    "currencySymbol": "€",
+    "perUnit": null,
+    "perUnitDisplay": null,
+    "wasPriceDisplay": null,
+    "additionalInfo": null,
+    "savingsDisplay": null,
+    "bottleDepositType": null,
+    "feeText": null
+   },
+   "countryExtensions": null,
+   "categories": [
+    {
+     "id": "1588161425467036",
+     "name": "Bio-Produkte",
+     "urlSlugText": "bio-produkte"
+    }
+   ],
+   "badges": [
+    {
+     "position": "4",
+     "items": [
+      {
+       "url": null,
+       "alt": null,
+       "displayText": "Vegan",
+       "color": "yellow",
+       "mimeType": "text/plain"
+      },
+      {
+       "url": null,
+       "alt": null,
+       "displayText": "Vegetarisch",
+       "color": "green",
+       "mimeType": "text/plain"
+      }
+     ]
+    },
+    {
+     "position": "9",
+     "items": [
+      {
+       "url": "https://dm.emea.cms.aldi.cx/is/image/aldiprodeu/STATIC_DE_EU_BIO",
+       "alt": "EU BIO",
+       "displayText": null,
+       "color": null,
+       "mimeType": "image/*"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "sku": "000000000000186872",
+   "name": "Kleiner Sandwichtoast Saaten 375 g",
+   "brandName": "GOLDÄHREN",
+   "urlSlugText": "goldaehren-kleiner-sandwichtoast-saaten-375-g",
+   "urlSlugTextAlternatives": [],
+   "ageRestriction": null,
+   "alcohol": null,
+   "discontinued": false,
+   "discontinuedNote": null,
+   "notForSale": true,
+   "notForSaleReason": null,
+   "quantityMin": 1,
+   "quantityMax": 99,
+   "quantityInterval": 1,
+   "quantityDefault": 1,
+   "quantityUnit": "ea",
+   "weightType": "0",
+   "sellingSize": "375 g",
+   "energyClass": null,
+   "onSaleDateDisplay": null,
+   "onSaleDate": null,
+   "isAbstract": false,
+   "abstractSku": "000000000000186872A",
+   "isDropship": false,
+   "sellingUnitDisplay": null,
+   "contentUnit": "kg",
+   "price": {
+    "amount": 99,
+    "amountRelevant": 99,
+    "amountRelevantDisplay": "0,99 €",
+    "bottleDeposit": 0,
+    "bottleDepositDisplay": "0,00 €",
+    "comparison": 264,
+    "comparisonDisplay": "2,64 €/1 kg",
+    "currencyCode": "EUR",
+    "currencySymbol": "€",
+    "perUnit": null,
+    "perUnitDisplay": null,
+    "wasPriceDisplay": null,
+    "additionalInfo": null,
+    "savingsDisplay": null,
+    "bottleDepositType": null,
+    "feeText": null
+   },
+   "countryExtensions": null,
+   "categories": [
+    {
+     "id": "1588161425467039",
+     "name": "Vegetarisch & Vegan",
+     "urlSlugText": "vegetarisch-vegan"
+    }
+   ],
+   "badges": [
+    {
+     "position": "4",
+     "items": [
+      {
+       "url": null,
+       "alt": null,
+       "displayText": "Vegan",
+       "color": "yellow",
+       "mimeType": "text/plain"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "sku": "000000000330654001",
+   "name": "Frische Vollmilch 3,5 % 1 l",
+   "brandName": "MILSANI",
+   "urlSlugText": "milsani-frische-vollmilch-3-5-1-l",
+   "urlSlugTextAlternatives": [],
+   "ageRestriction": null,
+   "alcohol": null,
+   "discontinued": false,
+   "discontinuedNote": null,
+   "notForSale": true,
+   "notForSaleReason": null,
+   "quantityMin": 1,
+   "quantityMax": 99,
+   "quantityInterval": 1,
+   "quantityDefault": 1,
+   "quantityUnit": "ea",
+   "weightType": "0",
+   "sellingSize": null,
+   "energyClass": null,
+   "onSaleDateDisplay": null,
+   "onSaleDate": null,
+   "isAbstract": false,
+   "abstractSku": "000000000000330654",
+   "isDropship": false,
+   "sellingUnitDisplay": null,
+   "contentUnit": null,
+   "price": {
+    "amount": 95,
+    "amountRelevant": 95,
+    "amountRelevantDisplay": "0,95 €",
+    "bottleDeposit": 0,
+    "bottleDepositDisplay": "0,00 €",
+    "comparison": null,
+    "comparisonDisplay": null,
+    "currencyCode": "EUR",
+    "currencySymbol": "€",
+    "perUnit": null,
+    "perUnitDisplay": null,
+    "wasPriceDisplay": null,
+    "additionalInfo": null,
+    "savingsDisplay": null,
+    "bottleDepositType": null,
+    "feeText": null
+   },
+   "countryExtensions": null,
+   "categories": [
+    {
+     "id": "1588161425467093",
+     "name": "Milchprodukte & Eier",
+     "urlSlugText": "milchprodukte-eier"
+    }
+   ],
+   "badges": [
+    {
+     "position": "4",
+     "items": [
+      {
+       "url": null,
+       "alt": null,
+       "displayText": "Kühlung",
+       "color": "cyan",
+       "mimeType": "text/plain"
+      }
+     ]
+    },
+    {
+     "position": "9",
+     "items": [
+      {
+       "url": "https://dm.emea.cms.aldi.cx/is/image/aldiprodeu/STATIC_DE_EU_HALTUNGSFORM_3",
+       "alt": "Haltungsform 3",
+       "displayText": null,
+       "color": null,
+       "mimeType": "image/*"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "sku": "000000000000484957",
+   "name": "Frische Bio-Vollmilch 3,8 % 1 l",
+   "brandName": "BIO",
+   "urlSlugText": "bio-frische-bio-vollmilch-3-8-1-l",
+   "urlSlugTextAlternatives": [],
+   "ageRestriction": null,
+   "alcohol": null,
+   "discontinued": false,
+   "discontinuedNote": null,
+   "notForSale": true,
+   "notForSaleReason": null,
+   "quantityMin": 1,
+   "quantityMax": 99,
+   "quantityInterval": 1,
+   "quantityDefault": 1,
+   "quantityUnit": "ea",
+   "weightType": "0",
+   "sellingSize": null,
+   "energyClass": null,
+   "onSaleDateDisplay": null,
+   "onSaleDate": null,
+   "isAbstract": false,
+   "abstractSku": "000000000000484957A",
+   "isDropship": false,
+   "sellingUnitDisplay": null,
+   "contentUnit": null,
+   "price": {
+    "amount": 135,
+    "amountRelevant": 135,
+    "amountRelevantDisplay": "1,35 €",
+    "bottleDeposit": 0,
+    "bottleDepositDisplay": "0,00 €",
+    "comparison": null,
+    "comparisonDisplay": null,
+    "currencyCode": "EUR",
+    "currencySymbol": "€",
+    "perUnit": null,
+    "perUnitDisplay": null,
+    "wasPriceDisplay": null,
+    "additionalInfo": null,
+    "savingsDisplay": null,
+    "bottleDepositType": null,
+    "feeText": null
+   },
+   "countryExtensions": null,
+   "categories": [
+    {
+     "id": "1588161425467093",
+     "name": "Milchprodukte & Eier",
+     "urlSlugText": "milchprodukte-eier"
+    }
+   ],
+   "badges": [
+    {
+     "position": "4",
+     "items": [
+      {
+       "url": null,
+       "alt": null,
+       "displayText": "Kühlung",
+       "color": "cyan",
+       "mimeType": "text/plain"
+      }
+     ]
+    },
+    {
+     "position": "9",
+     "items": [
+      {
+       "url": "https://dm.emea.cms.aldi.cx/is/image/aldiprodeu/STATIC_DE_EU_BIO",
+       "alt": "EU BIO",
+       "displayText": null,
+       "color": null,
+       "mimeType": "image/*"
+      },
+      {
+       "url": "https://dm.emea.cms.aldi.cx/is/image/aldiprodeu/STATIC_DE_EU_HALTUNGSFORM_5",
+       "alt": "Haltungsform 5",
+       "displayText": null,
+       "color": null,
+       "mimeType": "image/*"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "sku": "000000000000493388",
+   "name": "Frische Bio-Vollmilch 3,8 % 1 l",
+   "brandName": "NUR NUR NATUR",
+   "urlSlugText": "nur-nur-natur-frische-bio-vollmilch-3-8-1-l",
+   "urlSlugTextAlternatives": [],
+   "ageRestriction": null,
+   "alcohol": null,
+   "discontinued": false,
+   "discontinuedNote": null,
+   "notForSale": true,
+   "notForSaleReason": null,
+   "quantityMin": 1,
+   "quantityMax": 99,
+   "quantityInterval": 1,
+   "quantityDefault": 1,
+   "quantityUnit": "ea",
+   "weightType": "0",
+   "sellingSize": null,
+   "energyClass": null,
+   "onSaleDateDisplay": null,
+   "onSaleDate": null,
+   "isAbstract": false,
+   "abstractSku": "000000000000493388A",
+   "isDropship": false,
+   "sellingUnitDisplay": null,
+   "contentUnit": null,
+   "price": {
+    "amount": 145,
+    "amountRelevant": 145,
+    "amountRelevantDisplay": "1,45 €",
+    "bottleDeposit": 0,
+    "bottleDepositDisplay": "0,00 €",
+    "comparison": null,
+    "comparisonDisplay": null,
+    "currencyCode": "EUR",
+    "currencySymbol": "€",
+    "perUnit": null,
+    "perUnitDisplay": null,
+    "wasPriceDisplay": null,
+    "additionalInfo": null,
+    "savingsDisplay": null,
+    "bottleDepositType": null,
+    "feeText": null
+   },
+   "countryExtensions": null,
+   "categories": [
+    {
+     "id": "1588161425467093",
+     "name": "Milchprodukte & Eier",
+     "urlSlugText": "milchprodukte-eier"
+    }
+   ],
+   "badges": [
+    {
+     "position": "4",
+     "items": [
+      {
+       "url": null,
+       "alt": null,
+       "displayText": "Kühlung",
+       "color": "cyan",
+       "mimeType": "text/plain"
+      }
+     ]
+    },
+    {
+     "position": "9",
+     "items": [
+      {
+       "url": "https://dm.emea.cms.aldi.cx/is/image/aldiprodeu/STATIC_DE_EU_BIO",
+       "alt": "EU BIO",
+       "displayText": null,
+       "color": null,
+       "mimeType": "image/*"
+      },
+      {
+       "url": "https://dm.emea.cms.aldi.cx/is/image/aldiprodeu/STATIC_DE_EU_HALTUNGSFORM_5",
+       "alt": "Haltungsform 5",
+       "displayText": null,
+       "color": null,
+       "mimeType": "image/*"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "sku": "000000000330645001",
+   "name": "Frische Milch 1,5 % 1 l, fettarm",
+   "brandName": "MILSANI",
+   "urlSlugText": "milsani-frische-milch-1-5-1-l-fettarm",
+   "urlSlugTextAlternatives": [],
+   "ageRestriction": null,
+   "alcohol": null,
+   "discontinued": false,
+   "discontinuedNote": null,
+   "notForSale": true,
+   "notForSaleReason": null,
+   "quantityMin": 1,
+   "quantityMax": 99,
+   "quantityInterval": 1,
+   "quantityDefault": 1,
+   "quantityUnit": "ea",
+   "weightType": "0",
+   "sellingSize": null,
+   "energyClass": null,
+   "onSaleDateDisplay": null,
+   "onSaleDate": null,
+   "isAbstract": false,
+   "abstractSku": "000000000000330645",
+   "isDropship": false,
+   "sellingUnitDisplay": null,
+   "contentUnit": null,
+   "price": {
+    "amount": 85,
+    "amountRelevant": 85,
+    "amountRelevantDisplay": "0,85 €",
+    "bottleDeposit": 0,
+    "bottleDepositDisplay": "0,00 €",
+    "comparison": null,
+    "comparisonDisplay": null,
+    "currencyCode": "EUR",
+    "currencySymbol": "€",
+    "perUnit": null,
+    "perUnitDisplay": null,
+    "wasPriceDisplay": null,
+    "additionalInfo": null,
+    "savingsDisplay": null,
+    "bottleDepositType": null,
+    "feeText": null
+   },
+   "countryExtensions": null,
+   "categories": [
+    {
+     "id": "1588161425467093",
+     "name": "Milchprodukte & Eier",
+     "urlSlugText": "milchprodukte-eier"
+    }
+   ],
+   "badges": [
+    {
+     "position": "4",
+     "items": [
+      {
+       "url": null,
+       "alt": null,
+       "displayText": "Kühlung",
+       "color": "cyan",
+       "mimeType": "text/plain"
+      }
+     ]
+    },
+    {
+     "position": "9",
+     "items": [
+      {
+       "url": "https://dm.emea.cms.aldi.cx/is/image/aldiprodeu/STATIC_DE_EU_HALTUNGSFORM_3",
+       "alt": "Haltungsform 3",
+       "displayText": null,
+       "color": null,
+       "mimeType": "image/*"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "sku": "000000000000484942",
+   "name": "Frische Bio-Milch 1,5 % 1 l, fettarm",
+   "brandName": "BIO",
+   "urlSlugText": "bio-frische-bio-milch-1-5-1-l-fettarm",
+   "urlSlugTextAlternatives": [],
+   "ageRestriction": null,
+   "alcohol": null,
+   "discontinued": false,
+   "discontinuedNote": null,
+   "notForSale": true,
+   "notForSaleReason": null,
+   "quantityMin": 1,
+   "quantityMax": 99,
+   "quantityInterval": 1,
+   "quantityDefault": 1,
+   "quantityUnit": "ea",
+   "weightType": "0",
+   "sellingSize": null,
+   "energyClass": null,
+   "onSaleDateDisplay": null,
+   "onSaleDate": null,
+   "isAbstract": false,
+   "abstractSku": "000000000000484942A",
+   "isDropship": false,
+   "sellingUnitDisplay": null,
+   "contentUnit": null,
+   "price": {
+    "amount": 125,
+    "amountRelevant": 125,
+    "amountRelevantDisplay": "1,25 €",
+    "bottleDeposit": 0,
+    "bottleDepositDisplay": "0,00 €",
+    "comparison": null,
+    "comparisonDisplay": null,
+    "currencyCode": "EUR",
+    "currencySymbol": "€",
+    "perUnit": null,
+    "perUnitDisplay": null,
+    "wasPriceDisplay": null,
+    "additionalInfo": null,
+    "savingsDisplay": null,
+    "bottleDepositType": null,
+    "feeText": null
+   },
+   "countryExtensions": null,
+   "categories": [
+    {
+     "id": "1588161425467093",
+     "name": "Milchprodukte & Eier",
+     "urlSlugText": "milchprodukte-eier"
+    }
+   ],
+   "badges": [
+    {
+     "position": "4",
+     "items": [
+      {
+       "url": null,
+       "alt": null,
+       "displayText": "Kühlung",
+       "color": "cyan",
+       "mimeType": "text/plain"
+      }
+     ]
+    },
+    {
+     "position": "9",
+     "items": [
+      {
+       "url": "https://dm.emea.cms.aldi.cx/is/image/aldiprodeu/STATIC_DE_EU_BIO",
+       "alt": "EU BIO",
+       "displayText": null,
+       "color": null,
+       "mimeType": "image/*"
+      },
+      {
+       "url": "https://dm.emea.cms.aldi.cx/is/image/aldiprodeu/STATIC_DE_EU_HALTUNGSFORM_5",
+       "alt": "Haltungsform 5",
+       "displayText": null,
+       "color": null,
+       "mimeType": "image/*"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "sku": "000000000000329344",
+   "name": "H-Milch 1,5 % haltbare fettarme Milch 1 l",
+   "brandName": "MILSANI",
+   "urlSlugText": "milsani-h-milch-1-5-haltbare-fettarme-milch-1-l",
+   "urlSlugTextAlternatives": [],
+   "ageRestriction": null,
+   "alcohol": null,
+   "discontinued": false,
+   "discontinuedNote": null,
+   "notForSale": true,
+   "notForSaleReason": null,
+   "quantityMin": 1,
+   "quantityMax": 99,
+   "quantityInterval": 1,
+   "quantityDefault": 1,
+   "quantityUnit": "ea",
+   "weightType": "0",
+   "sellingSize": "1 l",
+   "energyClass": null,
+   "onSaleDateDisplay": null,
+   "onSaleDate": null,
+   "isAbstract": false,
+   "abstractSku": "000000000000329344A",
+   "isDropship": false,
+   "sellingUnitDisplay": null,
+   "contentUnit": "l",
+   "price": {
+    "amount": 85,
+    "amountRelevant": 85,
+    "amountRelevantDisplay": "0,85 €",
+    "bottleDeposit": 0,
+    "bottleDepositDisplay": "0,00 €",
+    "comparison": 85,
+    "comparisonDisplay": "0,85 €/1 l",
+    "currencyCode": "EUR",
+    "currencySymbol": "€",
+    "perUnit": null,
+    "perUnitDisplay": null,
+    "wasPriceDisplay": null,
+    "additionalInfo": null,
+    "savingsDisplay": null,
+    "bottleDepositType": null,
+    "feeText": null
+   },
+   "countryExtensions": null,
+   "categories": [
+    {
+     "id": "1588161425467093",
+     "name": "Milchprodukte & Eier",
+     "urlSlugText": "milchprodukte-eier"
+    },
+    {
+     "id": "1588161425467094",
+     "name": "Milch",
+     "urlSlugText": "milchprodukte-eier/milch"
+    }
+   ],
+   "badges": [
+    {
+     "position": "9",
+     "items": [
+      {
+       "url": "https://dm.emea.cms.aldi.cx/is/image/aldiprodeu/STATIC_DE_EU_HALTUNGSFORM_3",
+       "alt": "Haltungsform 3",
+       "displayText": null,
+       "color": null,
+       "mimeType": "image/*"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "sku": "000000000512062001",
+   "name": "Bio-Hähnchenbrustfilet 80 g, geräuchert",
+   "brandName": null,
+   "urlSlugText": "no-brand-bio-haehnchenbrustfilet-80-g-geraeuchert",
+   "urlSlugTextAlternatives": [],
+   "ageRestriction": null,
+   "alcohol": null,
+   "discontinued": false,
+   "discontinuedNote": null,
+   "notForSale": true,
+   "notForSaleReason": null,
+   "quantityMin": 1,
+   "quantityMax": 99,
+   "quantityInterval": 1,
+   "quantityDefault": 1,
+   "quantityUnit": "pac",
+   "weightType": "0",
+   "sellingSize": "80 g",
+   "energyClass": null,
+   "onSaleDateDisplay": null,
+   "onSaleDate": null,
+   "isAbstract": false,
+   "abstractSku": "000000000000512062",
+   "isDropship": false,
+   "sellingUnitDisplay": null,
+   "contentUnit": "kg",
+   "price": {
+    "amount": 299,
+    "amountRelevant": 299,
+    "amountRelevantDisplay": "2,99 €",
+    "bottleDeposit": 0,
+    "bottleDepositDisplay": "0,00 €",
+    "comparison": 3738,
+    "comparisonDisplay": "37,38 €/1 kg",
+    "currencyCode": "EUR",
+    "currencySymbol": "€",
+    "perUnit": null,
+    "perUnitDisplay": null,
+    "wasPriceDisplay": null,
+    "additionalInfo": null,
+    "savingsDisplay": null,
+    "bottleDepositType": null,
+    "feeText": null
+   },
+   "countryExtensions": null,
+   "categories": [
+    {
+     "id": "1588161425467036",
+     "name": "Bio-Produkte",
+     "urlSlugText": "bio-produkte"
+    }
+   ],
+   "badges": [
+    {
+     "position": "4",
+     "items": [
+      {
+       "url": null,
+       "alt": null,
+       "displayText": "Kühlung",
+       "color": "cyan",
+       "mimeType": "text/plain"
+      },
+      {
+       "url": null,
+       "alt": null,
+       "displayText": "Regional verfügbar",
+       "color": "orange",
+       "mimeType": "text/plain"
+      }
+     ]
+    },
+    {
+     "position": "9",
+     "items": [
+      {
+       "url": "https://dm.emea.cms.aldi.cx/is/image/aldiprodeu/STATIC_DE_EU_HALTUNGSFORM_5",
+       "alt": "Haltungsform 5",
+       "displayText": null,
+       "color": null,
+       "mimeType": "image/*"
+      },
+      {
+       "url": "https://dm.emea.cms.aldi.cx/is/image/aldiprodeu/STATIC_DE_EU_BIO",
+       "alt": "EU BIO",
+       "displayText": null,
+       "color": null,
+       "mimeType": "image/*"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "sku": "000000000512062002",
+   "name": "Bio-Hähnchenbrustfilet 80 g, gebacken",
+   "brandName": null,
+   "urlSlugText": "no-brand-bio-haehnchenbrustfilet-80-g-gebacken",
+   "urlSlugTextAlternatives": [],
+   "ageRestriction": null,
+   "alcohol": null,
+   "discontinued": false,
+   "discontinuedNote": null,
+   "notForSale": true,
+   "notForSaleReason": null,
+   "quantityMin": 1,
+   "quantityMax": 99,
+   "quantityInterval": 1,
+   "quantityDefault": 1,
+   "quantityUnit": "pac",
+   "weightType": "0",
+   "sellingSize": "80 g",
+   "energyClass": null,
+   "onSaleDateDisplay": null,
+   "onSaleDate": null,
+   "isAbstract": false,
+   "abstractSku": "000000000000512062",
+   "isDropship": false,
+   "sellingUnitDisplay": null,
+   "contentUnit": "kg",
+   "price": {
+    "amount": 299,
+    "amountRelevant": 299,
+    "amountRelevantDisplay": "2,99 €",
+    "bottleDeposit": 0,
+    "bottleDepositDisplay": "0,00 €",
+    "comparison": 3738,
+    "comparisonDisplay": "37,38 €/1 kg",
+    "currencyCode": "EUR",
+    "currencySymbol": "€",
+    "perUnit": null,
+    "perUnitDisplay": null,
+    "wasPriceDisplay": null,
+    "additionalInfo": null,
+    "savingsDisplay": null,
+    "bottleDepositType": null,
+    "feeText": null
+   },
+   "countryExtensions": null,
+   "categories": [
+    {
+     "id": "1588161425467036",
+     "name": "Bio-Produkte",
+     "urlSlugText": "bio-produkte"
+    }
+   ],
+   "badges": [
+    {
+     "position": "4",
+     "items": [
+      {
+       "url": null,
+       "alt": null,
+       "displayText": "Kühlung",
+       "color": "cyan",
+       "mimeType": "text/plain"
+      },
+      {
+       "url": null,
+       "alt": null,
+       "displayText": "Regional verfügbar",
+       "color": "orange",
+       "mimeType": "text/plain"
+      }
+     ]
+    },
+    {
+     "position": "9",
+     "items": [
+      {
+       "url": "https://dm.emea.cms.aldi.cx/is/image/aldiprodeu/STATIC_DE_EU_HALTUNGSFORM_5",
+       "alt": "Haltungsform 5",
+       "displayText": null,
+       "color": null,
+       "mimeType": "image/*"
+      },
+      {
+       "url": "https://dm.emea.cms.aldi.cx/is/image/aldiprodeu/STATIC_DE_EU_BIO",
+       "alt": "EU BIO",
+       "displayText": null,
+       "color": null,
+       "mimeType": "image/*"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
