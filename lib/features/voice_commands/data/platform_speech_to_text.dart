@@ -3,12 +3,9 @@ import 'dart:async';
 import 'package:opennutritracker/features/add_meal/domain/voice/dictation_service.dart';
 import 'package:opennutritracker/features/voice_commands/domain/speech_to_text.dart';
 
-/// Placeholder [SpeechToText] on the platform recognizer the app already
-/// uses for meal dictation (via [DictationService], `speech_to_text`), so
-/// no new speech package is needed yet. One start = one recognizer
-/// segment; the session ends when the platform detects a pause.
-///
-/// To be replaced (or complemented) by an on-device model later.
+/// [SpeechToText] on the platform recognizer the app already uses for meal
+/// dictation (via [DictationService], `speech_to_text`). One start = one
+/// recognizer segment; the session ends when the platform detects a pause.
 class PlatformSpeechToText implements SpeechToText {
   final DictationService _dictation;
   final _controller = StreamController<SpeechTranscript>.broadcast();
@@ -27,15 +24,21 @@ class PlatformSpeechToText implements SpeechToText {
         permissionDenied: e.reason == DictationUnavailable.permission,
       );
     }
+    SpeechTranscript? last;
     await _dictation.startSegment(
       language: DictationLanguage(languageCode),
       onResult: (result) {
         if (_controller.isClosed) return;
         _controller.add(
-          SpeechTranscript(result.words, isFinal: result.isFinal),
+          last = SpeechTranscript(result.words, isFinal: result.isFinal),
         );
       },
-      onSegmentEnd: () {},
+      // A segment can end on silence or an error without a final result;
+      // listeners still get one, empty if nothing was heard.
+      onSegmentEnd: () {
+        if (_controller.isClosed || (last?.isFinal ?? false)) return;
+        _controller.add(SpeechTranscript(last?.text ?? '', isFinal: true));
+      },
     );
   }
 

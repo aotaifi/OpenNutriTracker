@@ -26,6 +26,7 @@ VoiceIntent _parse(String t, [List<VoiceRecipeCandidate> recipes = _recipes]) =>
 class _FakeDictation implements DictationService {
   DictationUnavailable? unavailable;
   void Function(DictationResult)? onResult;
+  void Function()? onSegmentEnd;
   DictationLanguage? language;
   var stopped = 0;
   var cancelled = 0;
@@ -45,6 +46,7 @@ class _FakeDictation implements DictationService {
   }) async {
     this.language = language;
     this.onResult = onResult;
+    this.onSegmentEnd = onSegmentEnd;
   }
 
   @override
@@ -104,11 +106,35 @@ void main() {
       expect(intent.recipe.recipe, _spaghetti);
     });
 
-    test('an ambiguous name is not guessed', () {
-      expect(_parse('Curry gegessen'), isA<UnknownIntent>());
+    test('an ambiguous name is offered with its candidates', () {
+      final ambiguous =
+          (_parse('Curry gegessen, zwei Portionen') as LogMealsIntent)
+                  .meals
+                  .single
+              as AmbiguousMealItem;
+      expect(ambiguous.heard, 'curry');
+      expect(
+        ambiguous.candidates.map((c) => c.recipe.id),
+        unorderedEquals(['cc', 'lc']),
+      );
+      expect(ambiguous.portions, 2);
       final intent = _parse('Linsencurry gegessen') as LogCookedIntent;
       expect(intent.recipe.recipe, _lentilCurry);
     });
+
+    for (final (text, portions) in [
+      ('Chicken Tikka, anderthalb Portionen', 1.5),
+      ('eineinhalb Portionen Chicken Tikka', 1.5),
+      ('eine halbe Portion Chicken Tikka', 0.5),
+      ('halbe Portion Chicken Tikka', 0.5),
+      ('drei Portionen Chicken Tikka', 3),
+      ('Chicken Tikka 1,5 Portionen', 1.5),
+      ('Chicken Tikka, zweieinhalb Portionen', 2.5),
+    ]) {
+      test('portions in "$text"', () {
+        expect((_parse(text) as LogCookedIntent).portions, portions);
+      });
+    }
   });
 
   group('log meals', () {
@@ -141,6 +167,23 @@ void main() {
               as LogMealsIntent;
       expect(intent.meals.first, const UsualMealItem(VoiceMealSlot.lunch));
       expect((intent.meals.last as RecipeMealItem).portions, 1);
+    });
+
+    test('an unclear item among clear ones is kept to ask about', () {
+      final intent =
+          _parse('übliches Frühstück und Curry und Chicken Tikka')
+              as LogMealsIntent;
+      expect(intent.meals, hasLength(3));
+      expect(intent.meals[0], const UsualMealItem(VoiceMealSlot.breakfast));
+      expect(intent.meals[1], isA<AmbiguousMealItem>());
+      expect((intent.meals[2] as RecipeMealItem).match.recipe, _tikka);
+    });
+
+    test('a word like no recipe is kept with no candidates', () {
+      final intent = _parse('Chicken Tikka und Wassermelone') as LogMealsIntent;
+      final unknown = intent.meals.last as AmbiguousMealItem;
+      expect(unknown.heard, 'wassermelone');
+      expect(unknown.candidates, isEmpty);
     });
 
     test('just "das Übliche" is a usual meal without slot', () {
@@ -229,11 +272,27 @@ void main() {
         SpeechTranscript('heute', isFinal: false),
         SpeechTranscript('heute Chicken Tikka', isFinal: true),
       ]);
+      dictation.onSegmentEnd!();
+      await Future<void>.delayed(Duration.zero);
+      expect(received, hasLength(2));
       await stt.stop();
       expect(dictation.stopped, 1);
       await sub.cancel();
       await stt.dispose();
       expect(dictation.cancelled, 1);
+    });
+
+    test('a segment ending without a final result still ends', () async {
+      final dictation = _FakeDictation();
+      final stt = PlatformSpeechToText(dictation);
+      final received = <SpeechTranscript>[];
+      final sub = stt.transcripts.listen(received.add);
+      await stt.start(languageCode: 'de');
+      dictation.onResult!(const DictationResult('Chicken', isFinal: false));
+      dictation.onSegmentEnd!();
+      await Future<void>.delayed(Duration.zero);
+      expect(received.last, const SpeechTranscript('Chicken', isFinal: true));
+      await sub.cancel();
     });
 
     test('reports a denied permission', () async {

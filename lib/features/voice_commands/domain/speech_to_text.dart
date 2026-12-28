@@ -19,14 +19,15 @@ class SpeechTranscript extends Equatable {
 /// can later be swapped for an on-device model (e.g. Whisper) without
 /// touching the command logic.
 abstract interface class SpeechToText {
-  /// Partial and final transcripts of the current listening session.
+  /// Partial transcripts of the current listening session, ending with a
+  /// final one (empty when nothing was heard).
   Stream<SpeechTranscript> get transcripts;
 
   /// Starts listening in [languageCode] (ISO 639-1, e.g. `de`). Throws a
   /// [SpeechToTextUnavailableException] when recognition cannot run.
   Future<void> start({required String languageCode});
 
-  /// Stops listening; a final transcript follows if anything was heard.
+  /// Stops listening; the final transcript follows.
   Future<void> stop();
 
   Future<void> dispose();
