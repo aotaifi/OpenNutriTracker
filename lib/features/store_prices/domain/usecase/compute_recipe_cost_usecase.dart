@@ -109,9 +109,7 @@ class RecipeCost {
 /// When that relation cannot be established exactly, the ingredient's cost
 /// is reported as unknown — never estimated.
 class ComputeRecipeCostUseCase {
-  final PriceStalenessPolicy policy;
-
-  const ComputeRecipeCostUseCase({this.policy = const PriceStalenessPolicy()});
+  const ComputeRecipeCostUseCase();
 
   RecipeCost compute(
     RecipeEntity recipe,
@@ -134,7 +132,7 @@ class ComputeRecipeCostUseCase {
       }
       final quote = line.quote;
       if (quote != null) {
-        if (quote.isStale(now: now, policy: policy)) stale = true;
+        if (quote.isStale(now: now)) stale = true;
         final fetched = quote.product?.fetchedAt;
         if (fetched != null && (oldest == null || fetched.isBefore(oldest))) {
           oldest = fetched;

@@ -16,7 +16,6 @@ import 'package:opennutritracker/features/store_prices/data/source_guard.dart';
 import 'package:opennutritracker/features/store_prices/data/repository/store_price_repository.dart';
 import 'package:opennutritracker/features/store_prices/domain/barcode_price_lookup.dart';
 import 'package:opennutritracker/features/store_prices/domain/entity/edeka_product_source.dart';
-import 'package:opennutritracker/features/store_prices/domain/entity/store_price_quote.dart';
 import 'package:opennutritracker/features/store_prices/domain/entity/store_product_entity.dart';
 import 'package:opennutritracker/features/store_prices/domain/store_price_provider.dart';
 import 'package:opennutritracker/features/store_prices/domain/usecase/import_ebon_receipt_usecase.dart';
@@ -226,19 +225,12 @@ void main() {
       expect(milk.packageSize?.baseAmount, 1000);
     });
 
-    test('receipt prices age into stale like any other price', () async {
+    test('receipt prices go stale after 30 days, not 3', () async {
       extractor.text = 'BUTTER 2,29 A\n01.12.2026 10:00';
       await importer.importPdf(Uint8List(0));
       final quote = repository.cachedQuote(StoreEntity.edeka, 'ebon:BUTTER');
-      expect(quote.isStale(now: DateTime(2026, 12, 2, 10)), isFalse);
-      expect(quote.isStale(now: testNow), isTrue);
-      expect(
-        quote.isStale(
-          now: testNow,
-          policy: const PriceStalenessPolicy(maxAge: Duration(days: 60)),
-        ),
-        isFalse,
-      );
+      expect(quote.isStale(now: testNow), isFalse);
+      expect(quote.isStale(now: DateTime(2026, 12, 31, 10, 1)), isTrue);
     });
 
     test('an older receipt does not overwrite a newer price', () async {
