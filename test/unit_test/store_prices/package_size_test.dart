@@ -53,6 +53,23 @@ void main() {
       expect(PackageSize.tryParseFromName('Glasbehälter, Grün'), isNull);
       expect(PackageSize.tryParseFromName('Duo 2 x 200 g, 400 g'), isNull);
     });
+
+    test('takes a multipack in a name as the whole pack', () {
+      // Without this the "150 g" alone was read as the package and every
+      // portion cost four times what it should.
+      expect(
+        PackageSize.tryParseFromName('Joghurt 3,5 % Fett 4 x 150 g, mild'),
+        const PackageSize(QuantityDimension.mass, 600),
+      );
+      expect(
+        PackageSize.tryParseFromName('Mineralwasser 6 x 1,5 l'),
+        const PackageSize(QuantityDimension.volume, 9000),
+      );
+      expect(
+        PackageSize.tryParseFromName('Mineralwasser (6×1,5 l)'),
+        const PackageSize(QuantityDimension.volume, 9000),
+      );
+    });
   });
 
   group('UnitConversion.toBase', () {

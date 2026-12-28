@@ -95,6 +95,10 @@ class PackageSize extends Equatable {
     '(?:^|[\\s(])$_number\\s*(kg|g|ml|l)(?=\$|[\\s,)])',
     caseSensitive: false,
   );
+  static final _multiInName = RegExp(
+    '(?:^|[\\s(])$_number\\s*[x×]\\s*$_number\\s*(kg|g|ml|l)(?=\$|[\\s,)])',
+    caseSensitive: false,
+  );
 
   /// Parses a store selling size like "500 g", "1,5 kg", "0,75 l",
   /// "6 Stück" or "4 x 125 g". Returns null for anything else.
@@ -120,12 +124,29 @@ class PackageSize extends Equatable {
 
   /// Finds a package size in a product name ("H-Milch 1,5 % 1 l"). Only
   /// accepted when the name carries exactly one quantity, so a name like
-  /// "2 x 200 g, 400 g" never yields a guess.
+  /// "2 x 200 g, 400 g" never yields a guess. A multipack ("Joghurt
+  /// 4 x 150 g") counts as one quantity and yields the whole pack.
   static PackageSize? tryParseFromName(String? name) {
     if (name == null) return null;
-    final matches = _inName.allMatches(name.replaceAll('\u00a0', ' ')).toList();
-    if (matches.length != 1) return null;
-    final m = matches.single;
+    final text = name.replaceAll('\u00a0', ' ');
+    final multis = _multiInName.allMatches(text).toList();
+    // A single quantity inside a multipack ("150 g" of "4 x 150 g") is part
+    // of it, not a second quantity.
+    final singles = _inName
+        .allMatches(text)
+        .where((s) => !multis.any((m) => s.start >= m.start && s.end <= m.end))
+        .toList();
+    if (multis.length + singles.length != 1) return null;
+    if (multis.length == 1) {
+      final m = multis.single;
+      final count = _toDouble(m.group(1)!);
+      final each = _toDouble(m.group(2)!);
+      if (count == null || each == null) return null;
+      final size = _fromUnit(each, m.group(3)!);
+      if (size == null) return null;
+      return _validated(PackageSize(size.dimension, size.baseAmount * count));
+    }
+    final m = singles.single;
     final amount = _toDouble(m.group(1)!);
     if (amount == null) return null;
     return _validated(_fromUnit(amount, m.group(2)!));
