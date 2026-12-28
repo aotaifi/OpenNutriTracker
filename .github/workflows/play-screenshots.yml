@@ -70,6 +70,8 @@ jobs:
     name: ${{ inputs.mode == 'publish' && 'Publish' || 'Validate' }} Play screenshots
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Upstream only: publishing needs the Play service-account secret.
+    if: github.repository == 'simonoppowa/OpenNutriTracker'
 
     # Play credentials belong behind the same gate as every other job that
     # holds them. `release-ship` carries a deployment branch policy pinned to
