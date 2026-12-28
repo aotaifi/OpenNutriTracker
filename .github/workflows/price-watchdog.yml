@@ -2,8 +2,8 @@
 #
 # The app reads supermarket prices from unofficial endpoints (Aldi Süd today)
 # that can change or disappear without notice. This job probes them every six
-# hours with tools/price_watchdog/check_price_sources.py and FAILS when they
-# break. A failed scheduled run is what triggers GitHub's e-mail: GitHub mails
+# hours with tool/price_watchdog.dart, which runs the app's own provider and
+# price checks (SourceGuard), and FAILS when they break. A failed scheduled run is what triggers GitHub's e-mail: GitHub mails
 # the person who last changed this file's `schedule:` about failed scheduled
 # runs (Settings -> Notifications -> Actions, on by default).
 #
@@ -44,13 +44,17 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
+      - name: Setup Flutter + cache packages
+        uses: ./.github/actions/setup-flutter-cache
+
+      - name: Install Flutter packages
+        run: flutter pub get
+
       - name: Probe price sources
         id: probe
         env:
           PRICE_WATCHDOG_REPORT: ${{ runner.temp }}/price-report.md
-        run: python3 tools/price_watchdog/check_price_sources.py
-
-      # Edeka: add a second probe here once the app reads an Edeka source.
+        run: dart run tool/price_watchdog.dart
 
       - name: Open or update the tracking issue
         if: failure() && steps.probe.outcome == 'failure'
