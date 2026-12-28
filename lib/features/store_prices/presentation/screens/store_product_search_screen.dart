@@ -9,7 +9,6 @@ import 'package:opennutritracker/features/store_prices/domain/entity/store_produ
 import 'package:opennutritracker/features/store_prices/domain/usecase/import_ebon_receipt_usecase.dart';
 import 'package:opennutritracker/features/store_prices/presentation/bloc/store_product_search_cubit.dart';
 import 'package:opennutritracker/features/store_prices/presentation/widgets/price_format.dart';
-import 'package:opennutritracker/features/store_prices/presentation/widgets/store_product_source.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 
 class StoreProductSearchArguments {
@@ -34,6 +33,7 @@ class _StoreProductSearchScreenState extends State<StoreProductSearchScreen> {
   late final StoreProductSearchCubit _cubit;
   final _controller = TextEditingController();
   bool _initialized = false;
+  bool _importing = false;
 
   @override
   void initState() {
@@ -141,8 +141,6 @@ class _StoreProductSearchScreenState extends State<StoreProductSearchScreen> {
     );
   }
 
-  bool _importing = false;
-
   Future<void> _onImportEbon() async {
     final s = S.of(context);
     final messenger = ScaffoldMessenger.of(context);
@@ -189,8 +187,6 @@ class _StoreProductSearchScreenState extends State<StoreProductSearchScreen> {
         return const SizedBox.shrink();
       case StoreSearchStatus.loading:
         return const Center(child: CircularProgressIndicator());
-      case StoreSearchStatus.notSupported:
-        return _message(context, s.storeNotSupportedYet(store));
       case StoreSearchStatus.failed:
         return _message(context, s.storeProductSearchError(store));
       case StoreSearchStatus.loaded:
@@ -230,7 +226,7 @@ class _ResultTile extends StatelessWidget {
       if (product.comparisonPriceText != null) product.comparisonPriceText!,
     ].join(' · ');
     final warning = PriceFormat.availabilityWarning(context, product);
-    final source = storeProductSourceLine(context, product);
+    final source = PriceFormat.source(context, product);
     return ListTile(
       title: Text(product.name, maxLines: 2, overflow: TextOverflow.ellipsis),
       subtitle: Column(

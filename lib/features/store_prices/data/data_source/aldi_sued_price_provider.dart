@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -19,7 +18,6 @@ class AldiSuedPriceProvider implements StorePriceProvider {
 
   /// The endpoint rejects any other page size with an error.
   static const allowedLimits = [12, 16, 24, 30, 32, 48, 60];
-  static const _timeout = Duration(seconds: 15);
 
   final http.Client _client;
   final DateTime Function() _now;
@@ -39,9 +37,6 @@ class AldiSuedPriceProvider implements StorePriceProvider {
 
   @override
   StoreEntity get store => StoreEntity.aldiSued;
-
-  @override
-  bool get isSupported => true;
 
   /// Rounds [requested] up to the nearest page size the endpoint accepts.
   static int normalizeLimit(int requested) {
@@ -81,7 +76,10 @@ class AldiSuedPriceProvider implements StorePriceProvider {
     int limit = 24,
   }) => _guard.run(
     store.name,
-    fetch: () => _get(searchUri(query, limit, endpoint: _endpoint)),
+    fetch: () => SourceGuard.fetchText(
+      _client,
+      searchUri(query, limit, endpoint: _endpoint),
+    ),
     parse: (body) => parseSearchResponse(body, fetchedAt: _now()),
   );
 
@@ -94,32 +92,6 @@ class AldiSuedPriceProvider implements StorePriceProvider {
       if (product.productId == productId) return product;
     }
     return null;
-  }
-
-  Future<String> _get(Uri uri) async {
-    final http.Response response;
-    try {
-      response = await _client
-          .get(uri, headers: const {'Accept': 'application/json'})
-          .timeout(_timeout);
-    } on TimeoutException {
-      throw const StorePriceNetworkException('Request timed out');
-    } catch (e) {
-      throw StorePriceNetworkException(e.toString());
-    }
-    if (response.statusCode != 200) {
-      throw StorePriceNetworkException(
-        'HTTP ${response.statusCode}',
-        statusCode: response.statusCode,
-      );
-    }
-    try {
-      return utf8.decode(response.bodyBytes);
-    } on FormatException catch (e) {
-      // Must stay a StorePriceException: callers only catch those, and an
-      // escaping FormatException left the price refresh spinning forever.
-      throw StorePriceFormatException('body', 'not UTF-8 (${e.message})');
-    }
   }
 
   /// Parses a raw search response. Public for tests.

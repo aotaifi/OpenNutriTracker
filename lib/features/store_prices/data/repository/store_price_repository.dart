@@ -19,14 +19,8 @@ class StorePriceRepository {
   List<StoreEntity> get stores =>
       StoreEntity.values.where(_providers.containsKey).toList();
 
-  bool isSupported(StoreEntity store) =>
-      _providers[store]?.isSupported ?? false;
-
-  StorePriceProvider _provider(StoreEntity store) {
-    final provider = _providers[store];
-    if (provider == null) throw StorePriceNotSupportedException(store);
-    return provider;
-  }
+  StorePriceProvider _provider(StoreEntity store) =>
+      _providers[store] ?? (throw StorePriceNotSupportedException(store));
 
   /// Searches the store and caches every result, so a product picked from
   /// the results already has a price on record.
@@ -51,7 +45,7 @@ class StorePriceRepository {
 
   /// Whether [store]'s provider can look prices up by barcode.
   bool supportsBarcode(StoreEntity store) =>
-      _providers[store] is BarcodePriceLookup && isSupported(store);
+      _providers[store] is BarcodePriceLookup;
 
   /// Prices for [barcode] at [store], cached like search results. Empty
   /// when the store has no barcode lookup.

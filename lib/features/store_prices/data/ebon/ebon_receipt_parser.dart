@@ -79,18 +79,6 @@ abstract final class EbonFormat {
   static final dateTime = RegExp(
     r'\b(\d{2})\.(\d{2})\.(\d{4}|\d{2})\b(?:\D{0,12}?(\d{2}):(\d{2})(?::(\d{2}))?)?',
   );
-
-  /// Words that identify the store's header line.
-  static final storeMarker = RegExp(
-    r'edeka|e\s*center|marktkauf|nah\s*&\s*gut',
-    caseSensitive: false,
-  );
-
-  /// "80331 München": a German postcode followed by a place name.
-  static final postcode = RegExp(r'\b\d{5}\s+\p{L}', unicode: true);
-
-  /// How many header lines are searched for the store name and address.
-  static const headerLines = 12;
 }
 
 /// Turns the text of a supermarket receipt into line items.
@@ -198,16 +186,7 @@ abstract final class EbonReceiptParser {
     }
     if (items.isNotEmpty) dropPendingName();
 
-    final header = lines.take(EbonFormat.headerLines).toList();
     return ParsedReceipt(
-      storeName: header
-          .where(EbonFormat.storeMarker.hasMatch)
-          .cast<String?>()
-          .firstWhere((_) => true, orElse: () => null),
-      storeAddress: header
-          .where(EbonFormat.postcode.hasMatch)
-          .cast<String?>()
-          .firstWhere((_) => true, orElse: () => null),
       purchasedAt: _findDate(lines),
       totalCents: total,
       items: items,

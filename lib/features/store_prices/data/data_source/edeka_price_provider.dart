@@ -32,9 +32,6 @@ class EdekaPriceProvider implements StorePriceProvider, BarcodePriceLookup {
   @override
   StoreEntity get store => StoreEntity.edeka;
 
-  @override
-  bool get isSupported => true;
-
   /// Searches the Edeka products known from imported receipts and earlier
   /// Open Prices lookups. A barcode as query asks Open Prices instead.
   @override

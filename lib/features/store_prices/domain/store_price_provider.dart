@@ -4,9 +4,6 @@ import 'package:opennutritracker/features/store_prices/domain/entity/store_produ
 abstract class StorePriceProvider {
   StoreEntity get store;
 
-  /// Whether this provider can actually answer queries yet.
-  bool get isSupported => true;
-
   /// Free-text product search. Throws a [StorePriceException] on failure.
   Future<List<StoreProductEntity>> search(String query, {int limit = 24});
 
@@ -24,6 +21,12 @@ sealed class StorePriceException implements Exception {
   String toString() => '$runtimeType: $message';
 }
 
+/// No provider is registered for the store.
+class StorePriceNotSupportedException extends StorePriceException {
+  StorePriceNotSupportedException(StoreEntity store)
+    : super('No price provider for ${store.name}');
+}
+
 /// Transport failure: offline, timeout, non-2xx status.
 class StorePriceNetworkException extends StorePriceException {
   final int? statusCode;
@@ -36,11 +39,4 @@ class StorePriceFormatException extends StorePriceException {
   final String field;
   const StorePriceFormatException(this.field, String message)
     : super('$field: $message');
-}
-
-/// The store has no working provider yet.
-class StorePriceNotSupportedException extends StorePriceException {
-  final StoreEntity store;
-  const StorePriceNotSupportedException(this.store)
-    : super('Prices for this store are not supported yet');
 }

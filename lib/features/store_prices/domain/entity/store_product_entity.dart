@@ -7,8 +7,7 @@ import 'package:opennutritracker/features/store_prices/domain/entity/package_siz
 /// an existing value — add new ones instead.
 enum StoreEntity {
   aldiSued,
-  edeka,
-  lidl;
+  edeka;
 
   static StoreEntity? fromName(String? name) {
     for (final store in values) {
@@ -24,11 +23,6 @@ enum StoreEntity {
 enum StoreAvailability {
   /// Regular assortment.
   available,
-
-  /// The store reports the product as not sold at all. Aldi Süd marks almost
-  /// every grocery item `notForSale` because its web shop does not sell food,
-  /// so the Aldi provider never maps to this value.
-  notForSale,
 
   /// Delisted — expect it to be gone from the shelf.
   discontinued,

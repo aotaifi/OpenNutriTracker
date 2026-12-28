@@ -18,9 +18,6 @@ class _FakeProvider implements StorePriceProvider {
   StoreEntity get store => StoreEntity.aldiSued;
 
   @override
-  bool get isSupported => true;
-
-  @override
   Future<StoreProductEntity?> fetchById(String productId) async {
     if (error != null) throw error!;
     return next;
@@ -34,23 +31,6 @@ class _FakeProvider implements StorePriceProvider {
     if (error != null) throw error!;
     return searchResults;
   }
-}
-
-/// A store without a working provider.
-class _UnsupportedProvider implements StorePriceProvider {
-  @override
-  StoreEntity get store => StoreEntity.edeka;
-
-  @override
-  bool get isSupported => false;
-
-  @override
-  Future<StoreProductEntity?> fetchById(String productId) =>
-      Future.error(const StorePriceNotSupportedException(StoreEntity.edeka));
-
-  @override
-  Future<List<StoreProductEntity>> search(String query, {int limit = 24}) =>
-      Future.error(const StorePriceNotSupportedException(StoreEntity.edeka));
 }
 
 void main() {
@@ -71,7 +51,6 @@ void main() {
     provider = _FakeProvider();
     repository = StorePriceRepository([
       provider,
-      _UnsupportedProvider(),
     ], StorePriceCacheDataSource(box));
   });
 
@@ -136,18 +115,9 @@ void main() {
     expect(repository.cachedQuote(StoreEntity.aldiSued, 'glass').product, p);
   });
 
-  test(
-    'an unsupported store refreshes softly with the not-supported error',
-    () async {
-      expect(repository.isSupported(StoreEntity.edeka), isFalse);
-      final quote = await repository.refresh(StoreEntity.edeka, 'x');
-      expect(quote.refreshFailed, isTrue);
-      expect(quote.product, isNull);
-    },
-  );
-
-  test('an unregistered store is not supported', () async {
-    expect(repository.stores, [StoreEntity.aldiSued, StoreEntity.edeka]);
-    expect(repository.isSupported(StoreEntity.lidl), isFalse);
+  test('a store without a provider refreshes softly', () async {
+    final quote = await repository.refresh(StoreEntity.edeka, 'x');
+    expect(quote.refreshFailed, isTrue);
+    expect(quote.product, isNull);
   });
 }

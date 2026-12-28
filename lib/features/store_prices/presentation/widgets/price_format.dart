@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
+import 'package:opennutritracker/features/store_prices/domain/entity/edeka_product_source.dart';
 import 'package:opennutritracker/features/store_prices/domain/entity/package_size.dart';
 import 'package:opennutritracker/features/store_prices/domain/entity/store_product_entity.dart';
 import 'package:opennutritracker/generated/l10n.dart';
@@ -26,7 +27,18 @@ abstract final class PriceFormat {
     return switch (store) {
       StoreEntity.aldiSued => s.storeNameAldiSued,
       StoreEntity.edeka => s.storeNameEdeka,
-      StoreEntity.lidl => s.storeNameLidl,
+    };
+  }
+
+  /// "From receipt · 12/12/2026" / "Open Prices · 12/15/2026" for prices
+  /// that do not come from the store itself; null otherwise.
+  static String? source(BuildContext context, StoreProductEntity product) {
+    final s = S.of(context);
+    final day = date(context, product.fetchedAt);
+    return switch (EdekaProductSource.of(product)) {
+      EdekaProductSource.ebon => s.storePriceSourceEbon(day),
+      EdekaProductSource.openPrices => s.storePriceSourceOpenPrices(day),
+      null => null,
     };
   }
 
@@ -58,10 +70,6 @@ abstract final class PriceFormat {
     return switch (product.availability) {
       StoreAvailability.available => null,
       StoreAvailability.discontinued => s.storeAvailabilityDiscontinued(
-        product.name,
-        store,
-      ),
-      StoreAvailability.notForSale => s.storeAvailabilityNotForSale(
         product.name,
         store,
       ),

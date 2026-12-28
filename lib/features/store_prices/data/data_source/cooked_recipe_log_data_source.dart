@@ -7,10 +7,4 @@ class CookedRecipeLogDataSource {
   CookedRecipeLogDataSource(this._box);
 
   Future<void> add(CookedRecipeLogDBO log) => _box.put(log.id, log);
-
-  List<CookedRecipeLogDBO> getForRecipe(String recipeId) =>
-      _box.values.where((l) => l.recipeId == recipeId).toList()
-        ..sort((a, b) => b.cookedAt.compareTo(a.cookedAt));
-
-  List<CookedRecipeLogDBO> getAll() => _box.values.toList();
 }

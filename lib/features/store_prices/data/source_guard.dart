@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:convert';
 
+import 'package:http/http.dart' as http;
 import 'package:opennutritracker/features/store_prices/data/data_source/broken_response_log.dart';
 import 'package:opennutritracker/features/store_prices/domain/entity/package_size.dart';
 import 'package:opennutritracker/features/store_prices/domain/entity/store_product_entity.dart';
@@ -56,6 +58,33 @@ class SourceGuard {
   final BrokenResponseLog? log;
 
   const SourceGuard({this.log});
+
+  /// GETs [uri] as JSON text. Every failure is a [StorePriceException]:
+  /// callers only catch those, and an escaping [FormatException] once left
+  /// the price refresh spinning forever.
+  static Future<String> fetchText(http.Client client, Uri uri) async {
+    final http.Response response;
+    try {
+      response = await client
+          .get(uri, headers: const {'Accept': 'application/json'})
+          .timeout(const Duration(seconds: 15));
+    } on TimeoutException {
+      throw const StorePriceNetworkException('Request timed out');
+    } catch (e) {
+      throw StorePriceNetworkException(e.toString());
+    }
+    if (response.statusCode != 200) {
+      throw StorePriceNetworkException(
+        'HTTP ${response.statusCode}',
+        statusCode: response.statusCode,
+      );
+    }
+    try {
+      return utf8.decode(response.bodyBytes);
+    } on FormatException catch (e) {
+      throw StorePriceFormatException('body', 'not UTF-8 (${e.message})');
+    }
+  }
 
   Future<SourceResult<List<StoreProductEntity>>> run(
     String source, {

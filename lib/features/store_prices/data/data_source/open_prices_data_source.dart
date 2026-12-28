@@ -1,8 +1,8 @@
-import 'dart:async';
 import 'dart:convert';
 
 import 'package:equatable/equatable.dart';
 import 'package:http/http.dart' as http;
+import 'package:opennutritracker/features/store_prices/data/source_guard.dart';
 import 'package:opennutritracker/features/store_prices/domain/store_price_provider.dart';
 
 /// One price someone reported to Open Prices for a product in a shop.
@@ -76,7 +76,6 @@ class OpenPriceObservation extends Equatable {
 class OpenPricesDataSource {
   static const host = 'prices.openfoodfacts.org';
   static const path = '/api/v1/prices';
-  static const _timeout = Duration(seconds: 15);
 
   final http.Client _client;
 
@@ -92,28 +91,8 @@ class OpenPricesDataSource {
       });
 
   /// Raw `/api/v1/prices` page of German Edeka prices for [barcode].
-  Future<String> fetchEdekaPrices(String barcode) async {
-    final http.Response response;
-    try {
-      response = await _client
-          .get(
-            edekaPricesUri(barcode),
-            headers: const {'Accept': 'application/json'},
-          )
-          .timeout(_timeout);
-    } on TimeoutException {
-      throw const StorePriceNetworkException('Request timed out');
-    } catch (e) {
-      throw StorePriceNetworkException(e.toString());
-    }
-    if (response.statusCode != 200) {
-      throw StorePriceNetworkException(
-        'HTTP ${response.statusCode}',
-        statusCode: response.statusCode,
-      );
-    }
-    return utf8.decode(response.bodyBytes, allowMalformed: true);
-  }
+  Future<String> fetchEdekaPrices(String barcode) =>
+      SourceGuard.fetchText(_client, edekaPricesUri(barcode));
 
   /// Keeps EUR prices from German Edeka shops, newest first.
   static List<OpenPriceObservation> onlyEdeka(

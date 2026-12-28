@@ -8,7 +8,7 @@ import 'package:opennutritracker/features/store_prices/domain/store_price_provid
 import 'package:opennutritracker/features/store_prices/domain/usecase/import_ebon_receipt_usecase.dart';
 import 'package:opennutritracker/features/store_prices/domain/usecase/search_store_products_usecase.dart';
 
-enum StoreSearchStatus { idle, loading, loaded, notSupported, failed }
+enum StoreSearchStatus { idle, loading, loaded, failed }
 
 class StoreProductSearchState extends Equatable {
   final StoreEntity store;
@@ -94,15 +94,6 @@ class StoreProductSearchCubit extends Cubit<StoreProductSearchState> {
       emit(StoreProductSearchState(store: store));
       return;
     }
-    if (!_search.isSupported(store)) {
-      emit(
-        StoreProductSearchState(
-          store: store,
-          status: StoreSearchStatus.notSupported,
-        ),
-      );
-      return;
-    }
     final generation = ++_generation;
     emit(
       StoreProductSearchState(store: store, status: StoreSearchStatus.loading),
@@ -115,14 +106,6 @@ class StoreProductSearchCubit extends Cubit<StoreProductSearchState> {
           store: store,
           status: StoreSearchStatus.loaded,
           results: results,
-        ),
-      );
-    } on StorePriceNotSupportedException {
-      if (isClosed || generation != _generation) return;
-      emit(
-        StoreProductSearchState(
-          store: store,
-          status: StoreSearchStatus.notSupported,
         ),
       );
     } on StorePriceException {

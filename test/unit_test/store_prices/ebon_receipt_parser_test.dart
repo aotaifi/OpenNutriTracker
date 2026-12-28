@@ -14,9 +14,7 @@ void main() {
   group('basic receipt', () {
     final receipt = _fixture('basic');
 
-    test('reads header, date and total', () {
-      expect(receipt.storeName, 'EDEKA Muster');
-      expect(receipt.storeAddress, '80331 München');
+    test('reads date and total', () {
       expect(receipt.purchasedAt, DateTime(2026, 12, 12, 18, 31));
       expect(receipt.totalCents, 599);
       expect(receipt.sumMatchesTotal, isTrue);
@@ -85,8 +83,6 @@ void main() {
 
     test('reads a two-digit year with seconds', () {
       expect(receipt.purchasedAt, DateTime(2026, 11, 3, 9, 5, 12));
-      expect(receipt.storeName, 'EDEKA Center Beispiel');
-      expect(receipt.storeAddress, 'Hauptstr. 5, 81667 München');
     });
   });
 
@@ -110,7 +106,6 @@ void main() {
       expect(receipt.unparsedLines, ['ARTIKEL UNBEKANNT ???']);
       expect(receipt.totalCents, 1017);
       expect(receipt.sumMatchesTotal, isTrue);
-      expect(receipt.storeName, 'E center');
       expect(receipt.purchasedAt, DateTime(2027, 1, 5));
     });
   });

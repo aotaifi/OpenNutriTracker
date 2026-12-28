@@ -8,8 +8,6 @@ class SearchStoreProductsUseCase {
 
   List<StoreEntity> get stores => _repository.stores;
 
-  bool isSupported(StoreEntity store) => _repository.isSupported(store);
-
   /// Throws a `StorePriceException` when the store cannot be searched.
   Future<List<StoreProductEntity>> search(StoreEntity store, String query) =>
       _repository.search(store, query);

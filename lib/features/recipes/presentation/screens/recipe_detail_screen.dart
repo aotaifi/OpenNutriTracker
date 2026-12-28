@@ -185,12 +185,13 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
             bloc: _priceCubit,
             builder: (context, priceState) {
               final lines = priceState.cost?.lines;
-              return Column(
-                children: [
-                  for (final (index, ingredient) in recipe.ingredients.indexed)
-                    Semantics(
-                      identifier: 'recipe-ingredient-store-link',
-                      child: IngredientListItem(
+              return Semantics(
+                identifier: 'recipe-ingredient-list',
+                child: Column(
+                  children: [
+                    for (final (index, ingredient)
+                        in recipe.ingredients.indexed)
+                      IngredientListItem(
                         ingredient: ingredient,
                         priceLine:
                             lines != null &&
@@ -201,8 +202,8 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                         onEdit: () =>
                             _onIngredientTapped(context, recipe, index),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               );
             },
           ),

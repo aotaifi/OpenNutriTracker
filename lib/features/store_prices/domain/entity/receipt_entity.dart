@@ -64,12 +64,6 @@ class ReceiptLineItem extends Equatable {
 
 /// A receipt as far as it could be read from its text.
 class ParsedReceipt extends Equatable {
-  /// First header line that names the store ("EDEKA Muster"), if found.
-  final String? storeName;
-
-  /// Header line with a postcode ("80331 München"), if found.
-  final String? storeAddress;
-
   /// Purchase date and time, if printed.
   final DateTime? purchasedAt;
 
@@ -82,8 +76,6 @@ class ParsedReceipt extends Equatable {
   final List<String> unparsedLines;
 
   const ParsedReceipt({
-    required this.storeName,
-    required this.storeAddress,
     required this.purchasedAt,
     required this.totalCents,
     required this.items,
@@ -102,12 +94,5 @@ class ParsedReceipt extends Equatable {
       totalCents == null ? null : itemsSumCents == totalCents;
 
   @override
-  List<Object?> get props => [
-    storeName,
-    storeAddress,
-    purchasedAt,
-    totalCents,
-    items,
-    unparsedLines,
-  ];
+  List<Object?> get props => [purchasedAt, totalCents, items, unparsedLines];
 }
