@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -153,6 +154,14 @@ void main() {
       handler = (_) => http.Response('[1]', 200);
       expect(backend.get('x.json'), throwsA(isA<SyncFormatException>()));
       handler = (_) => http.Response('<html>', 200);
+      expect(backend.get('x.json'), throwsA(isA<SyncFormatException>()));
+    });
+
+    test('a response too large to be a document is a format error', () {
+      handler = (_) => http.Response.bytes(
+        Uint8List(NextcloudShareSyncBackend.maxResponseBytes + 1),
+        200,
+      );
       expect(backend.get('x.json'), throwsA(isA<SyncFormatException>()));
     });
 

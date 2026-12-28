@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:equatable/equatable.dart';
 import 'package:http/http.dart' as http;
@@ -75,6 +76,10 @@ class NextcloudShareConfig extends Equatable {
 class NextcloudShareSyncBackend implements SyncBackend {
   static const _timeout = Duration(seconds: 20);
 
+  /// Far above any real document; a bigger response is not read into
+  /// memory.
+  static const maxResponseBytes = 5 * 1024 * 1024;
+
   final NextcloudShareConfig config;
   final http.Client _client;
 
@@ -112,7 +117,18 @@ class NextcloudShareSyncBackend implements SyncBackend {
     if (body != null) request.bodyBytes = utf8.encode(body);
     try {
       final streamed = await _client.send(request).timeout(_timeout);
-      return await http.Response.fromStream(streamed).timeout(_timeout);
+      final body = BytesBuilder(copy: false);
+      await for (final chunk in streamed.stream.timeout(_timeout)) {
+        body.add(chunk);
+        if (body.length > maxResponseBytes) {
+          throw const SyncFormatException('response too large');
+        }
+      }
+      return http.Response.bytes(
+        body.takeBytes(),
+        streamed.statusCode,
+        headers: streamed.headers,
+      );
     } on TimeoutException {
       throw const SyncNetworkException('Request timed out');
     } on SyncException {
