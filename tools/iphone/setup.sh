@@ -91,7 +91,13 @@ if command -v fvm >/dev/null 2>&1; then
   (cd "$REPO_DIR" && fvm install)
 fi
 command -v pod >/dev/null 2>&1 || brew install cocoapods
-command -v rsync >/dev/null 2>&1 || brew install rsync
+# macOS 15.4+ ships openrsync as /usr/bin/rsync, which lacks parts of the
+# filter syntax used for the build mirror; Homebrew's rsync wins on PATH.
+rsync_version="$(rsync --version 2>/dev/null | head -n1 || true)"
+case "$rsync_version" in
+  "rsync  version 3"*|"rsync version 3"*) ;;
+  *) brew install rsync ;;
+esac
 
 if [ ! -f "$REPO_DIR/.env" ]; then
   # The same stub values CI builds and boots with. Not .env.example: its

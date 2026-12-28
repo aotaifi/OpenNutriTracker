@@ -38,3 +38,5 @@ Code angepasst werden. Sobald es wieder geht, kommt keine Mail mehr.
 Details: Actions → „Price watchdog“ → letzter Lauf.
 
 Einmalig: im Fork unter **Actions** die Workflows aktivieren (Forks starten deaktiviert).
+GitHub schaltet geplante Läufe ab, wenn 60 Tage lang nichts ins Repo gepusht wurde
+(vorher kommt eine Warn-Mail) – dann unter Actions → „Price watchdog“ → *Enable workflow*.
