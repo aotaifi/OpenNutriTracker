@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'dart:io' show Platform;
 import 'package:package_info_plus/package_info_plus.dart';
 
@@ -28,6 +29,7 @@ class AppConst {
   }
 
   static String getPlatformName() {
+    if (kIsWeb) return '';
     if (Platform.isAndroid) {
       return platformNameAndroid;
     } else if (Platform.isIOS) {

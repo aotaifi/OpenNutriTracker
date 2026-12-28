@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -95,6 +96,8 @@ class SecureAppStorageProvider {
   /// non-empty `*.hive` file. Used to distinguish first install from a
   /// partial secure-storage loss.
   Future<bool> _hasExistingEncryptedHiveData() async {
+    // Web keeps Hive in IndexedDB: there is no documents directory to scan.
+    if (kIsWeb) return false;
     final directory = await getApplicationDocumentsDirectory();
     if (!await directory.exists()) return false;
 
