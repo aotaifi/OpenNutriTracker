@@ -37,6 +37,7 @@ env:
   APK_FLAVOR: develop
   RELEASE_TAG: latest-apk
   APK_NAME: OpenNutriTracker.apk
+  APK_NAME_32: OpenNutriTracker-32bit.apk
 
 jobs:
   build-and-publish:
@@ -118,8 +119,10 @@ jobs:
       - name: Generate code
         run: dart run build_runner build --delete-conflicting-outputs
 
-      - name: Build release APK
-        run: flutter build apk --release --flavor "$APK_FLAVOR"
+      # One APK per CPU type: the 64-bit ARM one (nearly every current phone)
+      # is about a third of the universal APK.
+      - name: Build release APKs
+        run: flutter build apk --release --flavor "$APK_FLAVOR" --split-per-abi --target-platform android-arm64,android-arm
 
       - name: Publish to the rolling release
         env:
@@ -127,12 +130,14 @@ jobs:
           STABLE_KEY: ${{ steps.signing.outputs.stable }}
         run: |
           set -euo pipefail
-          apk=$(find build/app/outputs/flutter-apk -name "app-${APK_FLAVOR}-release.apk" | head -n1)
-          if [ -z "$apk" ]; then
-            apk=$(find build/app/outputs -name '*release*.apk' | head -n1)
-          fi
-          [ -n "$apk" ] || { echo "::error::No release APK found under build/app/outputs"; exit 1; }
-          cp "$apk" "$RUNNER_TEMP/$APK_NAME"
+          out=build/app/outputs/flutter-apk
+          arm64="$out/app-arm64-v8a-${APK_FLAVOR}-release.apk"
+          arm32="$out/app-armeabi-v7a-${APK_FLAVOR}-release.apk"
+          for f in "$arm64" "$arm32"; do
+            [ -f "$f" ] || { echo "::error::Missing $f"; ls -l "$out"; exit 1; }
+          done
+          cp "$arm64" "$RUNNER_TEMP/$APK_NAME"
+          cp "$arm32" "$RUNNER_TEMP/$APK_NAME_32"
 
           version=$(awk '/^version:/ {print $2}' pubspec.yaml)
           short_sha=${GITHUB_SHA:0:7}
@@ -147,6 +152,8 @@ jobs:
 
           https://github.com/${GITHUB_REPOSITORY}/releases/download/${RELEASE_TAG}/${APK_NAME}
 
+          Sehr altes Handy (32 Bit)? Dann \`${APK_NAME_32}\`.
+
           Version \`${version}\`, Commit \`${short_sha}\`, gebaut $(date -u '+%Y-%m-%d %H:%M UTC').
 
           ${key_note}"
@@ -160,7 +167,7 @@ jobs:
           else
             gh release create "$RELEASE_TAG" --title "Android APK (latest)" --notes "$notes" --prerelease --target "$GITHUB_SHA"
           fi
-          gh release upload "$RELEASE_TAG" "$RUNNER_TEMP/$APK_NAME" --clobber
+          gh release upload "$RELEASE_TAG" "$RUNNER_TEMP/$APK_NAME" "$RUNNER_TEMP/$APK_NAME_32" --clobber
 
           {
             echo "### Android APK"
