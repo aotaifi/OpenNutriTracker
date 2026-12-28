@@ -116,6 +116,10 @@ class VoiceCommandCubit extends Cubit<VoiceCommandState> {
   final VoiceIntentParser _parser;
   late final StreamSubscription<SpeechTranscript> _transcripts;
 
+  /// Set once the command is logged, so a second tap or transcript cannot
+  /// log it again.
+  bool _logged = false;
+
   VoiceCommandCubit({
     required SpeechToText speech,
     required List<RecipeEntity> recipes,
@@ -264,6 +268,8 @@ class VoiceCommandCubit extends Cubit<VoiceCommandState> {
   }
 
   Future<void> _logEntries(List<VoiceLogEntry> entries, DateTime day) async {
+    if (_logged) return;
+    _logged = true;
     final intakes = [for (final e in entries) ...e.intakes(day)];
     await _log(intakes);
     if (!isClosed) emit(VoiceLogged(intakes));

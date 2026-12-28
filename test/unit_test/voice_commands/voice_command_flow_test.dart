@@ -73,13 +73,17 @@ class _Harness {
   _Harness({
     bool immediate = false,
     List<RecipeSuggestion> suggestions = const [],
+    Future<void> Function()? onLog,
   }) {
     cubit = VoiceCommandCubit(
       speech: speech,
       recipes: [_tikka, _chickenCurry, _lentilCurry],
       usualMeals: _FakeUsualMeals({IntakeTypeEntity.breakfast: _breakfast}),
       suggestions: _FakeSuggestions(suggestions),
-      log: (intakes) async => logged.add(intakes),
+      log: (intakes) async {
+        logged.add(intakes);
+        await onLog?.call();
+      },
       immediate: immediate,
       defaultType: IntakeTypeEntity.dinner,
       now: () => _now,
@@ -144,6 +148,17 @@ void main() {
         IntakeTypeEntity.breakfast,
         IntakeTypeEntity.breakfast,
       ]);
+    });
+
+    test('a second tap while logging logs nothing more', () async {
+      final release = Completer<void>();
+      final h = _Harness(onLog: () => release.future);
+      await h.say('Chicken Tikka gegessen');
+      final first = h.cubit.confirm();
+      await h.cubit.confirm();
+      release.complete();
+      await first;
+      expect(h.logged, hasLength(1));
     });
 
     test('yesterday is logged to yesterday', () async {
