@@ -24,6 +24,7 @@ class RecipeEntity extends Equatable {
   // resolve the absolute path via `path_provider` at read/write time so
   // we never persist a stale sandbox-specific prefix.
   final String? imagePath;
+  final bool shared;
 
   const RecipeEntity({
     required this.id,
@@ -37,6 +38,7 @@ class RecipeEntity extends Equatable {
     required this.servingsCount,
     this.tags = const [],
     this.imagePath,
+    this.shared = false,
   });
 
   factory RecipeEntity.fromDBO(RecipeDBO dbo) {
@@ -55,6 +57,7 @@ class RecipeEntity extends Equatable {
       servingsCount: dbo.servingsCount,
       tags: dbo.tags ?? const [],
       imagePath: dbo.imagePath,
+      shared: dbo.shared ?? false,
     );
   }
 
@@ -74,6 +77,7 @@ class RecipeEntity extends Equatable {
       servingsCount: servingsCount,
       tags: tags.isEmpty ? null : tags,
       imagePath: imagePath,
+      shared: shared ? true : null,
     );
   }
 
@@ -113,6 +117,7 @@ class RecipeEntity extends Equatable {
     int? servingsCount,
     List<String>? tags,
     String? imagePath,
+    bool? shared,
     bool clearServingsCount = false,
     bool clearDescription = false,
     bool clearImagePath = false,
@@ -131,6 +136,7 @@ class RecipeEntity extends Equatable {
           clearServingsCount ? null : (servingsCount ?? this.servingsCount),
       tags: tags ?? this.tags,
       imagePath: clearImagePath ? null : (imagePath ?? this.imagePath),
+      shared: shared ?? this.shared,
     );
   }
 
@@ -147,5 +153,6 @@ class RecipeEntity extends Equatable {
         servingsCount,
         tags,
         imagePath,
+        shared,
       ];
 }

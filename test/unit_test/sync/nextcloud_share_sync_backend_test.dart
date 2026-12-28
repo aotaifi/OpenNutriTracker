@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -147,12 +148,25 @@ void main() {
       expect(requests.single.method, 'GET');
     });
 
+    test('reads a weak ETag from a compressing proxy as the file\'s', () async {
+      handler = (_) => http.Response('{}', 200, headers: {'etag': 'W/"v1"'});
+      expect((await backend.get('x.json'))!.etag, '"v1"');
+    });
+
     test('a missing document is null; garbage is a format error', () async {
       handler = (_) => http.Response('', 404);
       expect(await backend.get('x.json'), isNull);
       handler = (_) => http.Response('[1]', 200);
       expect(backend.get('x.json'), throwsA(isA<SyncFormatException>()));
       handler = (_) => http.Response('<html>', 200);
+      expect(backend.get('x.json'), throwsA(isA<SyncFormatException>()));
+    });
+
+    test('a response too large to be a document is a format error', () {
+      handler = (_) => http.Response.bytes(
+        Uint8List(NextcloudShareSyncBackend.maxResponseBytes + 1),
+        200,
+      );
       expect(backend.get('x.json'), throwsA(isA<SyncFormatException>()));
     });
 

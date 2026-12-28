@@ -232,6 +232,17 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
                   _bloc.add(UpdateTagsEvent(parsed));
                 },
               ),
+              const SizedBox(height: Dimens.spacing12),
+              Semantics(
+                identifier: 'recipe-builder-shared',
+                child: SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(S.of(context).recipeSharedLabel),
+                  subtitle: Text(S.of(context).recipeSharedSubtitle),
+                  value: state.shared,
+                  onChanged: (v) => _bloc.add(UpdateSharedEvent(v)),
+                ),
+              ),
               const SizedBox(height: Dimens.spacing24),
               Text(
                 S.of(context).recipeIngredientsLabel,

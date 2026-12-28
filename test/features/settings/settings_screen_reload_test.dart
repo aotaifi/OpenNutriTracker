@@ -18,8 +18,10 @@ import 'package:opennutritracker/features/settings/presentation/bloc/settings_bl
 import 'package:opennutritracker/features/settings/settings_screen.dart';
 import 'package:opennutritracker/features/trends/presentation/bloc/trends_bloc.dart';
 import 'package:opennutritracker/generated/l10n.dart';
+import 'package:opennutritracker/features/sync/presentation/share_sync_cubit.dart';
 
 import '../../helpers/test_l10n.dart';
+import '../../helpers/fake_share_sync_cubit.dart';
 
 /// A settings bloc the test drives by hand: it records what the screen asks
 /// for and emits whatever state the test pushes.
@@ -100,6 +102,7 @@ void main() {
     getIt.registerSingleton<DiaryBloc>(_FakeDiaryBloc());
     getIt.registerSingleton<CalendarDayBloc>(_FakeCalendarDayBloc());
     getIt.registerSingleton<TrendsBloc>(_FakeTrendsBloc());
+    getIt.registerSingleton<ShareSyncCubit>(FakeShareSyncCubit());
     final credentials = AiCredentialStorage(_EmptyStorage());
     getIt.registerSingleton<AiCredentialStorage>(credentials);
     getIt.registerSingleton<AiEndpointProbeRunner>(

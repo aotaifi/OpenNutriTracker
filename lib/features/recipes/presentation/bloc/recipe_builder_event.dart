@@ -109,3 +109,11 @@ class UpdateImagePathEvent extends RecipeBuilderEvent {
   @override
   List<Object?> get props => [imagePath];
 }
+
+class UpdateSharedEvent extends RecipeBuilderEvent {
+  final bool shared;
+  const UpdateSharedEvent(this.shared);
+
+  @override
+  List<Object?> get props => [shared];
+}

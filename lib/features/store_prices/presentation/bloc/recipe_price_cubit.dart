@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:opennutritracker/core/domain/entity/recipe_entity.dart';
+import 'package:opennutritracker/features/recipes/domain/usecase/log_recipe_portion_usecase.dart';
 import 'package:opennutritracker/features/store_prices/data/dbo/cooked_recipe_log_dbo.dart';
 import 'package:opennutritracker/features/store_prices/domain/entity/store_price_quote.dart';
 import 'package:opennutritracker/features/store_prices/domain/entity/store_product_entity.dart';
@@ -8,6 +9,7 @@ import 'package:opennutritracker/features/store_prices/domain/usecase/compute_re
 import 'package:opennutritracker/features/store_prices/domain/usecase/get_recipe_price_quotes_usecase.dart';
 import 'package:opennutritracker/features/store_prices/domain/usecase/link_ingredient_product_usecase.dart';
 import 'package:opennutritracker/features/store_prices/domain/usecase/log_cooked_recipe_usecase.dart';
+import 'package:opennutritracker/features/sync/presentation/share_sync_cubit.dart';
 
 class RecipePriceState extends Equatable {
   final RecipeEntity? recipe;
@@ -51,13 +53,17 @@ class RecipePriceCubit extends Cubit<RecipePriceState> {
   final ComputeRecipeCostUseCase _compute;
   final LinkIngredientProductUseCase _link;
   final LogCookedRecipeUseCase _logCooked;
+  final LogRecipePortionUseCase _logPortion;
+  final ShareSyncCubit _shareSync;
   final DateTime Function() _now;
 
   RecipePriceCubit(
     this._quotes,
     this._compute,
     this._link,
-    this._logCooked, {
+    this._logCooked,
+    this._logPortion,
+    this._shareSync, {
     DateTime Function()? now,
   }) : _now = now ?? DateTime.now,
        super(const RecipePriceState());
@@ -113,10 +119,21 @@ class RecipePriceCubit extends Cubit<RecipePriceState> {
     return updated;
   }
 
+  /// Records the cost of [portions], logs the cook's own portion into the
+  /// diary and tells the other phone when the recipe was planned today.
   Future<CookedRecipeLogDBO?> logCooked(int portions) async {
     final recipe = state.recipe;
     final cost = state.cost;
     if (recipe == null || cost == null || portions <= 0) return null;
-    return _logCooked.log(recipe, cost, portions: portions);
+    final now = _now();
+    final entry = await _logCooked.log(
+      recipe,
+      cost,
+      portions: portions,
+      cookedAt: now,
+    );
+    await _logPortion.log(recipe, now);
+    await _shareSync.recordCooked(recipe, now);
+    return entry;
   }
 }

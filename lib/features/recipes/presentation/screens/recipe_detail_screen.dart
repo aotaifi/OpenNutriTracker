@@ -388,16 +388,20 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
         );
         if (mounted) _bloc.add(LoadRecipeEvent(recipe.id));
       case _RecipeMenuAction.delete:
-        await _confirmDelete(context);
+        await _confirmDelete(context, recipe);
     }
   }
 
-  Future<void> _confirmDelete(BuildContext context) async {
+  Future<void> _confirmDelete(BuildContext context, RecipeEntity recipe) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(S.of(context).recipeDeleteConfirmTitle),
-        content: Text(S.of(context).recipeDeleteConfirmContent),
+        content: Text(
+          recipe.shared
+              ? S.of(context).recipeDeleteSharedConfirmContent
+              : S.of(context).recipeDeleteConfirmContent,
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),

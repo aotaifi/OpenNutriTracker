@@ -53,6 +53,7 @@ import 'package:opennutritracker/features/settings/presentation/widgets/nutrient
 import 'package:opennutritracker/features/settings/presentation/widgets/per_meal_kcal_share_dialog.dart';
 import 'package:opennutritracker/features/settings/presentation/widgets/settings_rows.dart';
 import 'package:opennutritracker/features/settings/presentation/support/support_screen.dart';
+import 'package:opennutritracker/features/sync/presentation/share_settings_screen.dart';
 
 /// What the settings route was opened *for*.
 ///
@@ -548,6 +549,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                     ),
                 ],
+              ),
+              const SizedBox(height: Dimens.spacing20),
+              SettingsCategoryHeader(
+                palette: palette,
+                label: S.of(context).shareSyncTitle,
+              ),
+              SettingsGroup(
+                palette: palette,
+                tiles: [ShareSyncSettingsTile(palette: palette)],
               ),
               const SizedBox(height: Dimens.spacing20),
               SettingsCategoryHeader(

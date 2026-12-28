@@ -14,6 +14,7 @@ import 'package:opennutritracker/features/recipes/presentation/screens/recipe_de
 import 'package:opennutritracker/features/recipes/presentation/widgets/custom_meals_tab.dart';
 import 'package:opennutritracker/features/recipes/presentation/widgets/recipe_list_item.dart';
 import 'package:opennutritracker/features/settings/presentation/bloc/custom_meals_bloc.dart';
+import 'package:opennutritracker/features/sync/presentation/week_plan_screen.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 
 class RecipesPage extends StatefulWidget {
@@ -80,6 +81,21 @@ class _RecipesPageState extends State<RecipesPage>
       appBar: AppBar(
         title: Text(S.of(context).recipesLabel),
         actions: [
+          Semantics(
+            identifier: 'recipes-week-plan',
+            child: IconButton(
+              tooltip: S.of(context).weekPlanTitle,
+              icon: const Icon(Icons.calendar_month_outlined),
+              onPressed: () async {
+                await Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const WeekPlanScreen(),
+                  ),
+                );
+                _bloc.add(const LoadRecipesEvent());
+              },
+            ),
+          ),
           PopupMenuButton<_RecipesAction>(
             tooltip: S.of(context).addLabel,
             icon: const Icon(Icons.add),

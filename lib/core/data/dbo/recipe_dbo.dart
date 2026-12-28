@@ -55,6 +55,11 @@ class RecipeDBO extends HiveObject {
   @HiveField(11)
   final String? imagePath;
 
+  // Visible to the other person through the Nextcloud share. Null on
+  // recipes saved before sharing existed, which stay private.
+  @HiveField(12)
+  final bool? shared;
+
   RecipeDBO({
     required this.id,
     required this.name,
@@ -67,6 +72,7 @@ class RecipeDBO extends HiveObject {
     required this.servingsCount,
     required this.tags,
     required this.imagePath,
+    this.shared,
   });
 
   factory RecipeDBO.fromJson(Map<String, dynamic> json) =>

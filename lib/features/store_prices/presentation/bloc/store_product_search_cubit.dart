@@ -7,6 +7,7 @@ import 'package:opennutritracker/features/store_prices/domain/entity/store_produ
 import 'package:opennutritracker/features/store_prices/domain/store_price_provider.dart';
 import 'package:opennutritracker/features/store_prices/domain/usecase/import_ebon_receipt_usecase.dart';
 import 'package:opennutritracker/features/store_prices/domain/usecase/search_store_products_usecase.dart';
+import 'package:opennutritracker/features/sync/presentation/share_sync_cubit.dart';
 
 enum StoreSearchStatus { idle, loading, loaded, failed }
 
@@ -30,6 +31,7 @@ class StoreProductSearchCubit extends Cubit<StoreProductSearchState> {
 
   final SearchStoreProductsUseCase _search;
   final ImportEbonReceiptUseCase _importEbon;
+  final ShareSyncCubit _shareSync;
   String _lastQuery = '';
   int _generation = 0;
 
@@ -37,7 +39,7 @@ class StoreProductSearchCubit extends Cubit<StoreProductSearchState> {
   /// prices up by barcode (Edeka via Open Prices).
   String? barcode;
 
-  StoreProductSearchCubit(this._search, this._importEbon)
+  StoreProductSearchCubit(this._search, this._importEbon, this._shareSync)
     : super(const StoreProductSearchState(store: StoreEntity.aldiSued));
 
   List<StoreEntity> get stores => _search.stores;
@@ -49,6 +51,7 @@ class StoreProductSearchCubit extends Cubit<StoreProductSearchState> {
   /// [EbonImportException] when the receipt cannot be read.
   Future<EbonImportResult> importEbon(Uint8List pdfBytes) async {
     final result = await _importEbon.importPdf(pdfBytes);
+    if (result.imported.isNotEmpty) _shareSync.scheduleSync();
     if (!isClosed) {
       ++_generation;
       emit(

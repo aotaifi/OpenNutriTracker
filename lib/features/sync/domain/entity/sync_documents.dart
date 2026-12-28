@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:equatable/equatable.dart';
 import 'package:opennutritracker/core/data/dbo/recipe_dbo.dart';
 import 'package:opennutritracker/core/domain/entity/recipe_entity.dart';
+import 'package:opennutritracker/features/store_prices/domain/entity/edeka_product_source.dart';
+import 'package:opennutritracker/features/store_prices/domain/entity/store_product_entity.dart';
 import 'package:opennutritracker/features/sync/domain/sync_backend.dart';
 
 /// What a synced document holds.
@@ -10,7 +12,9 @@ import 'package:opennutritracker/features/sync/domain/sync_backend.dart';
 /// Persisted by [name]; never rename a value, add new ones instead.
 enum SyncDocumentKind {
   recipe,
-  weekPlan;
+  weekPlan,
+  cooked,
+  prices;
 
   static SyncDocumentKind? fromName(Object? name) {
     for (final kind in values) {
@@ -109,11 +113,29 @@ class SyncEnvelope extends Equatable {
 abstract final class SyncPaths {
   static const recipes = 'recipes';
   static const weekPlans = 'weekplans';
+  static const prices = 'prices';
 
   static String recipe(String recipeId) => '$recipes/$recipeId.json';
 
   /// One file per ISO week: `weekplans/2026-W53.json`.
   static String weekPlan(String weekId) => '$weekPlans/$weekId.json';
+
+  /// Cooked events grouped by ISO week, so a sync only lists recent ones.
+  static String cookedFolder(String weekId) => 'cooked/$weekId';
+
+  static String cooked(String weekId, String eventId) =>
+      '${cookedFolder(weekId)}/$eventId.json';
+
+  /// One file per device, so the two phones never write the same file.
+  static String devicePrices(String deviceId) => '$prices/$deviceId.json';
+
+  /// The id in `<folder>/<id>.json`, or null for any other file name.
+  static String? idOf(String path, String folder) {
+    final prefix = '$folder/';
+    if (!path.startsWith(prefix) || !path.endsWith('.json')) return null;
+    final id = path.substring(prefix.length, path.length - '.json'.length);
+    return id.isEmpty || id.contains('/') ? null : id;
+  }
 }
 
 /// A recipe as a sync document. The payload is the same JSON as the
@@ -137,6 +159,7 @@ abstract final class RecipeSyncCodec {
   }
 
   /// Throws [SyncFormatException] on anything that is not a recipe.
+  /// Whatever is read from the share is a shared recipe.
   static RecipeEntity decode(Map<String, dynamic> json) {
     final envelope = SyncEnvelope.fromJson(
       json,
@@ -146,7 +169,9 @@ abstract final class RecipeSyncCodec {
     try {
       final data = Map<String, dynamic>.from(envelope.data)
         ..['imagePath'] = null;
-      return RecipeEntity.fromDBO(RecipeDBO.fromJson(data));
+      return RecipeEntity.fromDBO(
+        RecipeDBO.fromJson(data),
+      ).copyWith(shared: true);
     } catch (e) {
       throw SyncFormatException('recipe data unreadable ($e)');
     }
@@ -276,4 +301,142 @@ class WeekPlan extends Equatable {
 
   @override
   List<Object?> get props => [weekStart, days];
+}
+
+/// "This planned recipe was cooked": the other phone logs a portion of
+/// [recipeId] into its own diary when it sees the event.
+class CookedEvent extends Equatable {
+  static const schemaVersion = 1;
+
+  final String id;
+  final String recipeId;
+  final DateTime cookedAt;
+
+  const CookedEvent({
+    required this.id,
+    required this.recipeId,
+    required this.cookedAt,
+  });
+
+  String get path => SyncPaths.cooked(WeekPlan.isoWeekId(cookedAt), id);
+
+  SyncEnvelope toEnvelope({required DateTime now}) => SyncEnvelope(
+    kind: SyncDocumentKind.cooked,
+    schemaVersion: schemaVersion,
+    updatedAt: now,
+    data: toJson(),
+  );
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'recipeId': recipeId,
+    'cookedAt': cookedAt.toUtc().toIso8601String(),
+  };
+
+  /// Throws [SyncFormatException] on anything that is not an event.
+  static CookedEvent fromEnvelopeJson(Map<String, dynamic> json) => fromJson(
+    SyncEnvelope.fromJson(
+      json,
+      expected: SyncDocumentKind.cooked,
+      maxSchemaVersion: schemaVersion,
+    ).data,
+  );
+
+  static CookedEvent fromJson(Map<String, dynamic> data) {
+    final id = data['id'];
+    final recipeId = data['recipeId'];
+    final at = data['cookedAt'];
+    final cookedAt = at is String ? DateTime.tryParse(at) : null;
+    if (id is! String ||
+        id.isEmpty ||
+        recipeId is! String ||
+        cookedAt == null) {
+      throw const SyncFormatException('cooked event incomplete');
+    }
+    return CookedEvent(
+      id: id,
+      recipeId: recipeId,
+      cookedAt: cookedAt.toLocal(),
+    );
+  }
+
+  @override
+  List<Object?> get props => [id, recipeId, cookedAt];
+}
+
+/// Edeka prices read from one phone's receipts.
+abstract final class PriceSyncCodec {
+  static const schemaVersion = 1;
+
+  static SyncEnvelope encode(
+    Iterable<StoreProductEntity> products, {
+    required DateTime now,
+  }) => SyncEnvelope(
+    kind: SyncDocumentKind.prices,
+    schemaVersion: schemaVersion,
+    updatedAt: now,
+    data: {
+      'products': [
+        for (final p in products)
+          {
+            'productId': p.productId,
+            'name': p.name,
+            'sellingSizeText': ?p.sellingSizeText,
+            'priceCents': p.priceCents,
+            'comparisonPriceCents': ?p.comparisonPriceCents,
+            'fetchedAt': p.fetchedAt.toUtc().toIso8601String(),
+          },
+      ],
+    },
+  );
+
+  /// Throws [SyncFormatException] on anything that is not a price list.
+  static List<StoreProductEntity> decode(Map<String, dynamic> json) {
+    final products = SyncEnvelope.fromJson(
+      json,
+      expected: SyncDocumentKind.prices,
+      maxSchemaVersion: schemaVersion,
+    ).data['products'];
+    if (products is! List) {
+      throw const SyncFormatException('products is not a list');
+    }
+    return [for (final p in products) _product(p)];
+  }
+
+  static StoreProductEntity _product(Object? json) {
+    if (json is! Map<String, dynamic>) {
+      throw const SyncFormatException('product is not an object');
+    }
+    final id = json['productId'];
+    final name = json['name'];
+    final size = json['sellingSizeText'];
+    final price = json['priceCents'];
+    final comparison = json['comparisonPriceCents'];
+    final at = json['fetchedAt'];
+    final fetchedAt = at is String ? DateTime.tryParse(at) : null;
+    // Only receipt prices are shared; anything else would overwrite
+    // this phone's own price cache.
+    if (id is! String ||
+        EdekaProductSource.ofId(id) != EdekaProductSource.ebon ||
+        name is! String ||
+        (size != null && size is! String) ||
+        price is! int ||
+        (comparison != null && comparison is! int) ||
+        fetchedAt == null) {
+      throw const SyncFormatException('product incomplete');
+    }
+    return StoreProductEntity(
+      store: StoreEntity.edeka,
+      productId: id,
+      name: name,
+      brand: null,
+      sellingSizeText: size as String?,
+      priceCents: price,
+      comparisonPriceText: null,
+      comparisonPriceCents: comparison as int?,
+      availability: StoreAvailability.available,
+      availableFrom: null,
+      fetchedAt: fetchedAt.toLocal(),
+    );
+  }
 }
