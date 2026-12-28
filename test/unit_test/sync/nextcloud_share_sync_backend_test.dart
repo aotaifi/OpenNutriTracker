@@ -148,6 +148,11 @@ void main() {
       expect(requests.single.method, 'GET');
     });
 
+    test('reads a weak ETag from a compressing proxy as the file\'s', () async {
+      handler = (_) => http.Response('{}', 200, headers: {'etag': 'W/"v1"'});
+      expect((await backend.get('x.json'))!.etag, '"v1"');
+    });
+
     test('a missing document is null; garbage is a format error', () async {
       handler = (_) => http.Response('', 404);
       expect(await backend.get('x.json'), isNull);

@@ -246,9 +246,13 @@ class NextcloudShareSyncBackend implements SyncBackend {
     }
   }
 
-  /// Nextcloud sends the ETag in `ETag` and, for PUT, also `OC-ETag`.
-  static String? _etagOf(http.Response response) =>
-      response.headers['etag'] ?? response.headers['oc-etag'];
+  /// Nextcloud sends the ETag in `ETag` and, for PUT, also `OC-ETag`. A
+  /// proxy compressing the response marks it weak (`W/"..."`), which
+  /// If-Match would never match; the file's ETag is the quoted part.
+  static String? _etagOf(http.Response response) {
+    final etag = response.headers['etag'] ?? response.headers['oc-etag'];
+    return etag != null && etag.startsWith('W/') ? etag.substring(2) : etag;
+  }
 
   /// Parses a WebDAV 207 multistatus body. Public for tests.
   static List<({String href, String? etag, bool isCollection})>
