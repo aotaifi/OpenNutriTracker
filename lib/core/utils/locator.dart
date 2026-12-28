@@ -112,6 +112,11 @@ import 'package:opennutritracker/core/utils/notification_service.dart';
 import 'package:opennutritracker/core/utils/profile_bootstrap.dart';
 import 'package:opennutritracker/core/utils/ont_image_cache_manager.dart';
 import 'package:opennutritracker/core/utils/secure_app_storage_provider.dart';
+import 'package:opennutritracker/features/recipes/domain/usecase/log_recipe_portion_usecase.dart';
+import 'package:opennutritracker/features/sync/data/nextcloud_share_sync_backend.dart';
+import 'package:opennutritracker/features/sync/data/share_sync_store.dart';
+import 'package:opennutritracker/features/sync/domain/usecase/sync_share_usecase.dart';
+import 'package:opennutritracker/features/sync/presentation/share_sync_cubit.dart';
 import 'package:opennutritracker/core/utils/widget/calorie_widget_writer.dart';
 import 'package:opennutritracker/features/activity_detail/presentation/bloc/activity_detail_bloc.dart';
 import 'package:opennutritracker/features/trends/presentation/bloc/trends_bloc.dart';
@@ -651,7 +656,7 @@ Future<void> initLocator() async {
   locator.registerLazySingleton(() => GetAllRecipesUseCase(locator()));
   locator.registerLazySingleton(() => GetRecipeByIdUseCase(locator()));
   locator.registerLazySingleton(
-    () => DeleteRecipeUseCase(locator(), locator()),
+    () => DeleteRecipeUseCase(locator(), locator(), locator()),
   );
   locator.registerLazySingleton(
     () => MergeCustomMealsUseCase(locator(), locator(), locator(), locator()),
@@ -698,11 +703,49 @@ Future<void> initLocator() async {
   locator.registerLazySingleton(() => const ComputeRecipeCostUseCase());
   locator.registerLazySingleton(() => const BuildShoppingListUseCase());
   locator.registerFactory(
-    () => RecipePriceCubit(locator(), locator(), locator(), locator()),
+    () => RecipePriceCubit(
+      locator(),
+      locator(),
+      locator(),
+      locator(),
+      locator(),
+      locator(),
+    ),
   );
-  locator.registerFactory(() => StoreProductSearchCubit(locator(), locator()));
+  locator.registerFactory(
+    () => StoreProductSearchCubit(locator(), locator(), locator()),
+  );
   locator.registerFactory(
     () => ShoppingListCubit(locator(), locator(), locator()),
+  );
+  locator.registerLazySingleton(
+    () => ShareSyncStore(
+      hiveDBProvider.shareSyncBox,
+      SecureAppStorageProvider.secureAppStorage,
+    ),
+  );
+  locator.registerLazySingleton(
+    () => LogRecipePortionUseCase(locator(), locator(), locator(), locator(), () {
+      locator<HomeBloc>().add(const LoadItemsEvent());
+      locator<DiaryBloc>().add(const LoadDiaryYearEvent());
+      locator<CalendarDayBloc>().add(RefreshCalendarDayEvent());
+    }),
+  );
+  locator.registerLazySingleton(
+    () => SyncShareUseCase(
+      locator(),
+      locator(),
+      locator(),
+      locator<LogRecipePortionUseCase>().log,
+    ),
+  );
+  locator.registerLazySingleton(
+    () => ShareSyncCubit(
+      locator(),
+      locator(),
+      (config) => NextcloudShareSyncBackend(config, locator<http.Client>()),
+      hiveDBProvider.recipeBox.watch(),
+    ),
   );
 
   // Repositories

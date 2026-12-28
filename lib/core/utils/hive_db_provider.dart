@@ -85,6 +85,9 @@ class HiveDBProvider extends ChangeNotifier {
   // "Cooked today, N portions" events with their cost. Global like the
   // recipe library it refers to; each record carries its profile id.
   static const cookedRecipeLogBoxName = 'CookedRecipeLogBox';
+  // Sharing settings and sync bookkeeping (ShareSyncStore). Global: the
+  // share is per device, not per profile.
+  static const shareSyncBoxName = 'ShareSyncBox';
 
   // The base names of every per-profile box, used when opening, closing,
   // or deleting a profile's box-set. The custom-meal, recipe and
@@ -118,6 +121,7 @@ class HiveDBProvider extends ChangeNotifier {
   late final Box<StoreProductDBO> storePriceBox;
   late final Box<String> priceSourceFailureBox;
   late final Box<CookedRecipeLogDBO> cookedRecipeLogBox;
+  late final Box<String> shareSyncBox;
 
   // Per-profile boxes. Nullable rather than `late` so that a read during
   // the brief close/open window of a profile switch throws a descriptive
@@ -206,6 +210,7 @@ class HiveDBProvider extends ChangeNotifier {
     storePriceBox = await _openEncryptedBox(storePriceBoxName);
     priceSourceFailureBox = await _openEncryptedBox(priceSourceFailureBoxName);
     cookedRecipeLogBox = await _openEncryptedBox(cookedRecipeLogBoxName);
+    shareSyncBox = await _openEncryptedBox(shareSyncBoxName);
   }
 
   /// Opens the per-profile box-set for [profileId] / [boxSuffix] and

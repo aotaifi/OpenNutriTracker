@@ -52,10 +52,14 @@ class ShoppingListCubit extends Cubit<ShoppingListState> {
   ShoppingListCubit(this._recipes, this._quotes, this._build)
     : super(const ShoppingListState());
 
+  /// A recipe id listed twice is shopped for twice.
   Future<void> load(Iterable<String> initialRecipeIds) async {
     final recipes = List<RecipeEntity>.from(_recipes.getAll())
       ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
-    final batches = {for (final id in initialRecipeIds) id: 1};
+    final batches = <String, int>{};
+    for (final id in initialRecipeIds) {
+      batches[id] = (batches[id] ?? 0) + 1;
+    }
     final quotes = _quotes.cached(recipes);
     emit(ShoppingListState(recipes: recipes, batches: batches, quotes: quotes));
     _rebuild();

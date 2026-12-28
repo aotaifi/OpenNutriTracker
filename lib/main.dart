@@ -46,6 +46,7 @@ import 'package:opennutritracker/features/recipes/presentation/screens/recipe_de
 import 'package:opennutritracker/features/recipes/presentation/screens/recipes_page.dart';
 import 'package:opennutritracker/features/store_prices/presentation/screens/shopping_list_screen.dart';
 import 'package:opennutritracker/features/store_prices/presentation/screens/store_product_search_screen.dart';
+import 'package:opennutritracker/features/sync/presentation/share_sync_cubit.dart';
 import 'package:opennutritracker/features/home/presentation/screens/import_activity_scanner_screen.dart';
 import 'package:opennutritracker/features/home/presentation/screens/import_meal_scanner_screen.dart';
 import 'package:opennutritracker/features/scanner/scanner_screen.dart';
@@ -99,6 +100,7 @@ Future<void> _bootstrapApp() async {
   // while the app was in the background.
   unawaited(locator<TipJarCubit>().start());
   locator<TipJarCubit>().watchAppResumes();
+  locator<ShareSyncCubit>().start();
 
   // Drop cached remote-search results that haven't been touched in 90
   // days. Done once per app start; no need to schedule a recurring task.
