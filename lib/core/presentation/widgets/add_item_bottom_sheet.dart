@@ -9,6 +9,7 @@ import 'package:opennutritracker/features/add_activity/presentation/add_activity
 import 'package:opennutritracker/features/add_meal/presentation/add_meal_screen.dart';
 import 'package:opennutritracker/features/add_meal/presentation/add_meal_type.dart';
 import 'package:opennutritracker/features/add_meal/presentation/widgets/meal_item_card.dart';
+import 'package:opennutritracker/features/voice_commands/presentation/voice_command_sheet.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 
 class AddItemBottomSheet extends StatelessWidget {
@@ -39,13 +40,32 @@ class AddItemBottomSheet extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Text(
-                S.of(context).addItemLabel,
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: Theme.of(context).colorScheme.onSurface,
+              padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      S.of(context).addItemLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: Theme.of(context).colorScheme.onSurface,
+                          ),
                     ),
+                  ),
+                  Semantics(
+                    identifier: 'add-item-voice',
+                    child: IconButton(
+                      tooltip: S.of(context).voiceCommandTooltip,
+                      icon: const Icon(Icons.mic_rounded),
+                      onPressed: () {
+                        final navigator = Navigator.of(context)..pop();
+                        VoiceCommandSheet.show(navigator.context);
+                      },
+                    ),
+                  ),
+                ],
               ),
             ),
             _buildRecentSection(context),
