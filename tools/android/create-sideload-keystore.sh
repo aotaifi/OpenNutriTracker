@@ -17,7 +17,14 @@ if [ -n "$repo" ]; then
   repo_args=(--repo "$repo")
 fi
 
-command -v keytool >/dev/null || { echo "keytool fehlt (JDK installieren) / keytool missing (install a JDK)" >&2; exit 1; }
+# macOS ships a /usr/bin/keytool stub that only works with a registered JDK;
+# Homebrew's openjdk is keg-only, so look there too.
+if ! keytool -help >/dev/null 2>&1; then
+  for jdk in "$(brew --prefix openjdk 2>/dev/null)/bin" "/Applications/Android Studio.app/Contents/jbr/Contents/Home/bin"; do
+    if [ -x "$jdk/keytool" ]; then PATH="$jdk:$PATH"; break; fi
+  done
+fi
+keytool -help >/dev/null 2>&1 || { echo "keytool fehlt: brew install openjdk / keytool missing (install a JDK)" >&2; exit 1; }
 command -v gh >/dev/null || { echo "gh fehlt: brew install gh / gh missing" >&2; exit 1; }
 
 dir="$HOME/.ont-sideload"
