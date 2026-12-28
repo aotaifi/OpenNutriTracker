@@ -1,4 +1,4 @@
-import 'dart:ui' show PlatformDispatcher;
+import 'package:flutter/foundation.dart';
 
 import 'package:logging/logging.dart';
 import 'package:opennutritracker/features/add_meal/domain/voice/dictation_service.dart';
@@ -8,10 +8,11 @@ import 'package:speech_to_text/speech_to_text.dart';
 /// [DictationService] over the platform recognizer (Android
 /// `SpeechRecognizer`, iOS `SFSpeechRecognizer`) via `speech_to_text`.
 ///
-/// Nothing is recorded or sent by the app itself. Whether the platform
-/// recognizes on the device or on its vendor's servers is the platform's
-/// choice: `onDevice` is left off because forcing it fails outright on the
-/// many Android devices without an offline model for the language.
+/// Nothing is recorded or sent by the app itself. On iOS recognition is
+/// asked to stay on the device, falling back to Apple's servers for a
+/// language the device cannot recognize offline. On Android it is the
+/// platform's choice: forcing `onDevice` fails outright on the many devices
+/// without an offline model for the language.
 class SpeechToTextDictationService implements DictationService {
   static final _log = Logger('SpeechToTextDictationService');
 
@@ -19,6 +20,9 @@ class SpeechToTextDictationService implements DictationService {
 
   /// Recognizer locale per language, resolved once per app run.
   final _localeIds = <DictationLanguage, String>{};
+
+  /// Languages iOS refused to recognize on the device.
+  final _noOnDevice = <DictationLanguage>{};
 
   /// Ends the current segment. Cleared once called so that a segment that
   /// reports both an error and `done` ends exactly once.
@@ -65,12 +69,13 @@ class SpeechToTextDictationService implements DictationService {
       ..statusListener = _onStatus;
     final localeId = await _localeIdFor(language);
     if (token != _segmentToken) return;
-    await _speech.listen(
+    Future<void> listen({required bool onDevice}) => _speech.listen(
       onResult: (result) => onResult(
         DictationResult(result.recognizedWords, isFinal: result.finalResult),
       ),
       listenOptions: SpeechListenOptions(
         localeId: localeId,
+        onDevice: onDevice,
         partialResults: true,
         listenMode: ListenMode.dictation,
         autoPunctuation: true,
@@ -81,6 +86,24 @@ class SpeechToTextDictationService implements DictationService {
         pauseFor: const Duration(seconds: 5),
       ),
     );
+    if (defaultTargetPlatform != TargetPlatform.iOS ||
+        _noOnDevice.contains(language)) {
+      return listen(onDevice: false);
+    }
+    try {
+      await listen(onDevice: true);
+    } on ListenFailedException catch (e) {
+      _log.fine('No on-device recognition for ${language.code}: $e');
+      _noOnDevice.add(language);
+      // The plugin carries on with the refused listen; cancel it without
+      // the `done` that follows ending this segment.
+      final end = _endSegment;
+      _endSegment = null;
+      await _speech.cancel();
+      if (token != _segmentToken) return;
+      _endSegment = end;
+      await listen(onDevice: false);
+    }
   }
 
   @override
