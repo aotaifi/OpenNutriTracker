@@ -8,6 +8,7 @@ import 'package:opennutritracker/core/domain/entity/intake_type_entity.dart';
 import 'package:opennutritracker/core/domain/entity/recipe_entity.dart';
 import 'package:opennutritracker/core/domain/usecase/get_all_recipes_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_config_usecase.dart';
+import 'package:opennutritracker/core/utils/calc/day_boundary_calc.dart';
 import 'package:opennutritracker/core/utils/energy_display.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/core/utils/meal_type_suggester.dart';
@@ -78,10 +79,15 @@ class VoiceCommandSheet extends StatefulWidget {
         undo: (intakes) async {
           final calendar = locator<CalendarDayBloc>();
           for (final intake in intakes) {
+            // The diary day the entry was filed under, which a configured
+            // day start can put before its calendar date.
             await calendar.deleteIntakeItem(
               navigator.context,
               intake,
-              intake.dateTime,
+              DayBoundaryCalc.dayLabelOf(
+                intake.dateTime,
+                config.dayStartOffsetTotalMinutes,
+              ),
             );
           }
           refresh();
