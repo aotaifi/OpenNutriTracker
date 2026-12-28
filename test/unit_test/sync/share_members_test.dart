@@ -33,10 +33,5 @@ void main() {
       );
       expect(ShareMembers.fromJson({}), const ShareMembers());
     });
-
-    test('is complete only with both names', () {
-      expect(members.isComplete, isTrue);
-      expect(const ShareMembers(names: ['Ali', ' ']).isComplete, isFalse);
-    });
   });
 }

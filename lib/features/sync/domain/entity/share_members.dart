@@ -24,8 +24,6 @@ class ShareMembers extends Equatable {
 
   String get myName => names[me];
 
-  bool get isComplete => names.every((n) => n.trim().isNotEmpty);
-
   String? cookOf(int weekday) {
     final index = cooks[weekday];
     return index == null ? null : names[index];
