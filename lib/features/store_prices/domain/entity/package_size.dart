@@ -1,5 +1,4 @@
 import 'package:equatable/equatable.dart';
-import 'package:opennutritracker/core/utils/calc/unit_calc.dart';
 
 /// Physical dimension of an amount. Mass and volume are deliberately kept
 /// apart: "200 g" of an ingredient against a "1 l" package is only
@@ -32,6 +31,11 @@ class BaseQuantity extends Equatable {
 class UnitConversion {
   const UnitConversion._();
 
+  // UnitCalc's factors, repeated so this file stays free of Flutter imports
+  // for tool/price_watchdog.dart.
+  static const _gPerOz = 28.3495;
+  static const _mlPerFlOz = 29.5735;
+
   /// Returns null for units without a fixed conversion (e.g. `serving`).
   static BaseQuantity? toBase(double amount, String unit) {
     final u = unit.trim().toLowerCase();
@@ -43,7 +47,7 @@ class UnitConversion {
       case 'mg':
         return BaseQuantity(QuantityDimension.mass, amount / 1000);
       case 'oz':
-        return BaseQuantity(QuantityDimension.mass, UnitCalc.ozToG(amount));
+        return BaseQuantity(QuantityDimension.mass, amount * _gPerOz);
       case 'ml':
         return BaseQuantity(QuantityDimension.volume, amount);
       case 'cl':
@@ -54,10 +58,7 @@ class UnitConversion {
         return BaseQuantity(QuantityDimension.volume, amount * 1000);
       case 'fl oz':
       case 'fl.oz':
-        return BaseQuantity(
-          QuantityDimension.volume,
-          UnitCalc.flOzToMl(amount),
-        );
+        return BaseQuantity(QuantityDimension.volume, amount * _mlPerFlOz);
       case 'gml':
       case 'g/ml':
         return BaseQuantity(QuantityDimension.mass, amount, massOrVolume: true);

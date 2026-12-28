@@ -29,7 +29,7 @@ class StoreProductSearchCubit extends Cubit<StoreProductSearchState> {
   static final _log = Logger('StoreProductSearchCubit');
 
   final SearchStoreProductsUseCase _search;
-  final ImportEbonReceiptUseCase? _importEbon;
+  final ImportEbonReceiptUseCase _importEbon;
   String _lastQuery = '';
   int _generation = 0;
 
@@ -37,24 +37,18 @@ class StoreProductSearchCubit extends Cubit<StoreProductSearchState> {
   /// prices up by barcode (Edeka via Open Prices).
   String? barcode;
 
-  StoreProductSearchCubit(this._search, {ImportEbonReceiptUseCase? importEbon})
-    : _importEbon = importEbon,
-      super(const StoreProductSearchState(store: StoreEntity.aldiSued));
+  StoreProductSearchCubit(this._search, this._importEbon)
+    : super(const StoreProductSearchState(store: StoreEntity.aldiSued));
 
   List<StoreEntity> get stores => _search.stores;
 
   /// Whether [store] takes receipt imports (Edeka eBon PDFs).
-  bool canImportReceipt(StoreEntity store) =>
-      _importEbon != null && store == StoreEntity.edeka;
+  bool canImportReceipt(StoreEntity store) => store == StoreEntity.edeka;
 
   /// Imports an Edeka eBon and shows its products as results. Throws an
   /// [EbonImportException] when the receipt cannot be read.
   Future<EbonImportResult> importEbon(Uint8List pdfBytes) async {
-    final importer = _importEbon;
-    if (importer == null) {
-      throw const EbonImportException(EbonImportFailure.unreadable);
-    }
-    final result = await importer.importPdf(pdfBytes);
+    final result = await _importEbon.importPdf(pdfBytes);
     if (!isClosed) {
       ++_generation;
       emit(

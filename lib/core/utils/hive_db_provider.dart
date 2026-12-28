@@ -80,6 +80,8 @@ class HiveDBProvider extends ChangeNotifier {
   // Last known store prices (Aldi Süd, ...). Global: a price is a fact
   // about the store, not about a profile.
   static const storePriceBoxName = 'StorePriceBox';
+  // The last few broken responses per price source (BrokenResponseLog).
+  static const priceSourceFailureBoxName = 'PriceSourceFailureBox';
   // "Cooked today, N portions" events with their cost. Global like the
   // recipe library it refers to; each record carries its profile id.
   static const cookedRecipeLogBoxName = 'CookedRecipeLogBox';
@@ -114,6 +116,7 @@ class HiveDBProvider extends ChangeNotifier {
   late final Box<RecipeDBO> recipeBox;
   late final Box<CustomActivityTemplateDBO> customActivityTemplateBox;
   late final Box<StoreProductDBO> storePriceBox;
+  late final Box<String> priceSourceFailureBox;
   late final Box<CookedRecipeLogDBO> cookedRecipeLogBox;
 
   // Per-profile boxes. Nullable rather than `late` so that a read during
@@ -201,6 +204,7 @@ class HiveDBProvider extends ChangeNotifier {
       customActivityTemplateBoxName,
     );
     storePriceBox = await _openEncryptedBox(storePriceBoxName);
+    priceSourceFailureBox = await _openEncryptedBox(priceSourceFailureBoxName);
     cookedRecipeLogBox = await _openEncryptedBox(cookedRecipeLogBoxName);
   }
 

@@ -1,5 +1,6 @@
 import 'package:opennutritracker/features/store_prices/data/data_source/open_prices_data_source.dart';
 import 'package:opennutritracker/features/store_prices/data/data_source/store_price_cache_data_source.dart';
+import 'package:opennutritracker/features/store_prices/data/source_guard.dart';
 import 'package:opennutritracker/features/store_prices/domain/barcode_price_lookup.dart';
 import 'package:opennutritracker/features/store_prices/domain/entity/edeka_product_source.dart';
 import 'package:opennutritracker/features/store_prices/domain/entity/store_product_entity.dart';
@@ -16,10 +17,17 @@ import 'package:opennutritracker/features/store_prices/domain/store_price_provid
 /// * Open Prices (`op:` ids): community-reported prices from German Edeka
 ///   shops, looked up by barcode via [lookupBarcode].
 class EdekaPriceProvider implements StorePriceProvider, BarcodePriceLookup {
+  static const openPricesSource = 'edekaOpenPrices';
+
   final StorePriceCacheDataSource _cache;
   final OpenPricesDataSource _openPrices;
+  final SourceGuard _guard;
 
-  EdekaPriceProvider(this._cache, this._openPrices);
+  EdekaPriceProvider(
+    this._cache,
+    this._openPrices, {
+    SourceGuard guard = const SourceGuard(),
+  }) : _guard = guard;
 
   @override
   StoreEntity get store => StoreEntity.edeka;
@@ -99,12 +107,26 @@ class EdekaPriceProvider implements StorePriceProvider, BarcodePriceLookup {
     }
   }
 
-  /// The newest Edeka price on Open Prices for [barcode], as one product.
+  /// The newest plausible Edeka price on Open Prices for [barcode].
   @override
   Future<List<StoreProductEntity>> lookupBarcode(String barcode) async {
-    final observations = await _openPrices.edekaPrices(barcode.trim());
-    if (observations.isEmpty) return const [];
-    return [toProduct(observations.first)];
+    final result = await _guard.run(
+      openPricesSource,
+      fetch: () => _openPrices.fetchEdekaPrices(barcode.trim()),
+      parse: (raw) => [
+        for (final o in OpenPricesDataSource.onlyEdeka(
+          OpenPricesDataSource.parseResponse(raw),
+        ))
+          toProduct(o),
+      ],
+    );
+    return switch (result) {
+      SourceOk(:final value) => [
+        ?value.where((p) => p.priceCents != null).firstOrNull,
+      ],
+      final SourceBroken<List<StoreProductEntity>> broken =>
+        throw broken.toException(),
+    };
   }
 
   /// Maps an Open Prices observation to a product. Prices per kilogram or

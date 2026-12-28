@@ -168,10 +168,8 @@ class _StoreProductSearchScreenState extends State<StoreProductSearchScreen> {
         if (result.receipt.sumMatchesTotal == false)
           s.storeImportEbonSumMismatch,
       ].join('\n');
-    } on EbonImportException catch (e) {
-      message = e.reason == EbonImportFailure.noItems
-          ? s.storeImportEbonNoItems
-          : s.storeImportEbonUnreadable;
+    } on EbonImportException {
+      message = s.storeImportEbonUnreadable;
     } on FileSystemException {
       message = s.storeImportEbonUnreadable;
     } finally {

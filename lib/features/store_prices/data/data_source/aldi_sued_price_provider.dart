@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:opennutritracker/features/store_prices/data/source_guard.dart';
 import 'package:opennutritracker/features/store_prices/domain/entity/store_product_entity.dart';
 import 'package:opennutritracker/features/store_prices/domain/store_price_provider.dart';
 
@@ -22,9 +23,19 @@ class AldiSuedPriceProvider implements StorePriceProvider {
 
   final http.Client _client;
   final DateTime Function() _now;
+  final SourceGuard _guard;
+  final Uri? _endpoint;
 
-  AldiSuedPriceProvider(this._client, {DateTime Function()? now})
-    : _now = now ?? DateTime.now;
+  /// [endpoint] replaces the product-search URL (the watchdog uses it to
+  /// test its failure path).
+  AldiSuedPriceProvider(
+    this._client, {
+    DateTime Function()? now,
+    SourceGuard guard = const SourceGuard(),
+    Uri? endpoint,
+  }) : _now = now ?? DateTime.now,
+       _guard = guard,
+       _endpoint = endpoint;
 
   @override
   StoreEntity get store => StoreEntity.aldiSued;
@@ -40,11 +51,14 @@ class AldiSuedPriceProvider implements StorePriceProvider {
     return allowedLimits.last;
   }
 
-  static Uri searchUri(String query, int limit) => Uri.https(host, searchPath, {
-    'q': query,
-    'limit': '${normalizeLimit(limit)}',
-    'offset': '0',
-  });
+  static Uri searchUri(String query, int limit, {Uri? endpoint}) =>
+      (endpoint ?? Uri.https(host, searchPath)).replace(
+        queryParameters: {
+          'q': query,
+          'limit': '${normalizeLimit(limit)}',
+          'offset': '0',
+        },
+      );
 
   @override
   Future<List<StoreProductEntity>> search(
@@ -53,9 +67,23 @@ class AldiSuedPriceProvider implements StorePriceProvider {
   }) async {
     final trimmed = query.trim();
     if (trimmed.isEmpty) return const [];
-    final body = await _get(searchUri(trimmed, limit));
-    return parseSearchResponse(body, fetchedAt: _now());
+    return switch (await searchResult(trimmed, limit: limit)) {
+      SourceOk(:final value) => value,
+      final SourceBroken<List<StoreProductEntity>> broken =>
+        throw broken.toException(),
+    };
   }
+
+  /// [search] through the [SourceGuard], without turning a failure into an
+  /// exception.
+  Future<SourceResult<List<StoreProductEntity>>> searchResult(
+    String query, {
+    int limit = 24,
+  }) => _guard.run(
+    store.name,
+    fetch: () => _get(searchUri(query, limit, endpoint: _endpoint)),
+    parse: (body) => parseSearchResponse(body, fetchedAt: _now()),
+  );
 
   /// The search finds a product by its full SKU, which is how a single
   /// product is re-read; there is no public per-product endpoint.

@@ -96,8 +96,8 @@ class OpenPricesDataSource {
         'size': '$size',
       });
 
-  /// Edeka prices in Germany for [barcode], newest first.
-  Future<List<OpenPriceObservation>> edekaPrices(String barcode) async {
+  /// Raw `/api/v1/prices` page of German Edeka prices for [barcode].
+  Future<String> fetchEdekaPrices(String barcode) async {
     final http.Response response;
     try {
       response = await _client
@@ -117,7 +117,7 @@ class OpenPricesDataSource {
         statusCode: response.statusCode,
       );
     }
-    return onlyEdeka(parseResponse(utf8.decode(response.bodyBytes)));
+    return utf8.decode(response.bodyBytes, allowMalformed: true);
   }
 
   /// Keeps EUR prices from German Edeka shops, newest first.

@@ -1400,8 +1400,7 @@
   "storeImportEbonDone": "{count} Preise vom Kassenbon vom {date} importiert",
   "storeImportEbonDateMissing": "Auf dem Kassenbon wurde kein Datum gefunden, daher wurde das heutige Datum verwendet.",
   "storeImportEbonSumMismatch": "Einige Zeilen des Kassenbons wurden eventuell nicht erkannt.",
-  "storeImportEbonUnreadable": "Dieses PDF konnte nicht gelesen werden. Ist es der eBon aus der Edeka-App?",
-  "storeImportEbonNoItems": "Auf diesem Kassenbon wurden keine Produkte gefunden.",
+  "storeImportEbonUnreadable": "Aus diesem PDF konnten keine Produkte gelesen werden. Ist es der eBon aus der Edeka-App?",
   "storeEdekaSearchHint": "Durchsucht Produkte aus deinen importierten Edeka-Kassenbons und, bei gescannten Lebensmitteln, Open Prices.",
   "storePriceSourceEbon": "Vom Kassenbon · {date}",
   "storePriceSourceOpenPrices": "Open Prices · {date}"

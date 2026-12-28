@@ -10,7 +10,9 @@ import 'package:opennutritracker/features/store_prices/data/data_source/edeka_pr
 import 'package:opennutritracker/features/store_prices/data/data_source/open_prices_data_source.dart';
 import 'package:opennutritracker/features/store_prices/data/data_source/store_price_cache_data_source.dart';
 import 'package:opennutritracker/features/store_prices/data/dbo/store_product_dbo.dart';
+import 'package:opennutritracker/features/store_prices/data/data_source/broken_response_log.dart';
 import 'package:opennutritracker/features/store_prices/data/ebon/pdf_text_extractor.dart';
+import 'package:opennutritracker/features/store_prices/data/source_guard.dart';
 import 'package:opennutritracker/features/store_prices/data/repository/store_price_repository.dart';
 import 'package:opennutritracker/features/store_prices/domain/barcode_price_lookup.dart';
 import 'package:opennutritracker/features/store_prices/domain/entity/edeka_product_source.dart';
@@ -149,6 +151,8 @@ void main() {
 
   group('Edeka provider and receipt import', () {
     late Box<StoreProductDBO> box;
+    late Box<String> failureBox;
+    late BrokenResponseLog failureLog;
     late StorePriceCacheDataSource cache;
     late List<Uri> requests;
     late http.Response Function() respond;
@@ -167,6 +171,11 @@ void main() {
       box = await Hive.openBox<StoreProductDBO>(
         'edeka_test_${DateTime.now().microsecondsSinceEpoch}',
       );
+      failureBox = await Hive.openBox<String>(
+        'edeka_failures_${DateTime.now().microsecondsSinceEpoch}',
+      );
+      failureLog = BrokenResponseLog(failureBox);
+      final guard = SourceGuard(log: failureLog);
       cache = StorePriceCacheDataSource(box);
       requests = [];
       respond = () => http.Response.bytes(
@@ -178,17 +187,25 @@ void main() {
         requests.add(request.url);
         return respond();
       });
-      provider = EdekaPriceProvider(cache, OpenPricesDataSource(client));
+      provider = EdekaPriceProvider(
+        cache,
+        OpenPricesDataSource(client),
+        guard: guard,
+      );
       repository = StorePriceRepository([provider], cache);
       extractor = _FakeExtractor();
       importer = ImportEbonReceiptUseCase(
         extractor,
         repository,
+        guard: guard,
         now: () => testNow,
       );
     });
 
-    tearDown(() => box.deleteFromDisk());
+    tearDown(() async {
+      await box.deleteFromDisk();
+      await failureBox.deleteFromDisk();
+    });
 
     test('imports receipt products dated at the purchase', () async {
       extractor.text = File(
@@ -203,8 +220,9 @@ void main() {
       final cucumbers = cache.get(StoreEntity.edeka, 'ebon:GURKEN')!;
       expect(cucumbers.priceCents, 99);
       final bananas = cache.get(StoreEntity.edeka, 'ebon:BANANEN')!;
-      expect(bananas.priceCents, 299);
-      expect(bananas.packageSize?.baseAmount, 1000);
+      expect(bananas.priceCents, 153);
+      expect(bananas.packageSize?.baseAmount, 512);
+      expect(bananas.comparisonPriceCents, 299);
       final milk = cache.get(StoreEntity.edeka, 'ebon:H-MILCH 3,5% 1L')!;
       expect(milk.packageSize?.baseAmount, 1000);
     });
@@ -241,36 +259,38 @@ void main() {
       expect(result.imported.single.fetchedAt, testNow);
     });
 
-    test('reports unreadable PDFs and receipts without items', () async {
-      extractor.fail = true;
-      await expectLater(
-        importer.importPdf(Uint8List(0)),
-        throwsA(
-          isA<EbonImportException>().having(
-            (e) => e.reason,
-            'reason',
-            EbonImportFailure.unreadable,
-          ),
-        ),
-      );
-      extractor
-        ..fail = false
-        ..text = '   ';
-      await expectLater(
-        importer.importPdf(Uint8List(0)),
-        throwsA(isA<EbonImportException>()),
-      );
-      extractor.text = 'EDEKA\nSUMME 0,00';
-      await expectLater(
-        importer.importPdf(Uint8List(0)),
-        throwsA(
-          isA<EbonImportException>().having(
-            (e) => e.reason,
-            'reason',
-            EbonImportFailure.noItems,
-          ),
-        ),
-      );
+    test(
+      'reports and logs unreadable PDFs and receipts without items',
+      () async {
+        extractor.fail = true;
+        await expectLater(
+          importer.importPdf(Uint8List(0)),
+          throwsA(isA<EbonImportException>()),
+        );
+        extractor
+          ..fail = false
+          ..text = '   ';
+        await expectLater(
+          importer.importPdf(Uint8List(0)),
+          throwsA(isA<EbonImportException>()),
+        );
+        extractor.text = 'EDEKA\nSUMME 0,00';
+        await expectLater(
+          importer.importPdf(Uint8List(0)),
+          throwsA(isA<EbonImportException>()),
+        );
+        final logged = failureLog.entries(ImportEbonReceiptUseCase.source);
+        expect(logged, hasLength(3));
+        expect(logged.first['raw'], 'EDEKA\nSUMME 0,00');
+        expect(logged.last.containsKey('raw'), isFalse);
+      },
+    );
+
+    test('an implausible receipt price is not imported', () async {
+      extractor.text = 'BUTTER 2,29 A\nKAVIAR 189,00 A\n01.12.2026 10:00';
+      final result = await importer.importPdf(Uint8List(0));
+      expect(result.imported.map((p) => p.name), ['BUTTER']);
+      expect(cache.get(StoreEntity.edeka, 'ebon:KAVIAR'), isNull);
     });
 
     test('search finds imported products by abbreviated words', () async {
@@ -337,6 +357,10 @@ void main() {
         'op:8076800195057',
       );
       expect(quote.refreshFailed, isTrue);
+      expect(
+        failureLog.entries(EdekaPriceProvider.openPricesSource).single['kind'],
+        'http',
+      );
     });
 
     test('refreshing a receipt product keeps the receipt price', () async {

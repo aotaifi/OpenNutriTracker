@@ -83,6 +83,8 @@ import 'package:opennutritracker/features/store_prices/data/data_source/cooked_r
 import 'package:opennutritracker/features/store_prices/data/data_source/edeka_price_provider.dart';
 import 'package:opennutritracker/features/store_prices/data/data_source/open_prices_data_source.dart';
 import 'package:opennutritracker/features/store_prices/data/ebon/pdf_text_extractor.dart';
+import 'package:opennutritracker/features/store_prices/data/source_guard.dart';
+import 'package:opennutritracker/features/store_prices/data/data_source/broken_response_log.dart';
 import 'package:opennutritracker/features/store_prices/domain/usecase/import_ebon_receipt_usecase.dart';
 import 'package:opennutritracker/features/store_prices/data/data_source/store_price_cache_data_source.dart';
 import 'package:opennutritracker/features/store_prices/data/repository/store_price_repository.dart';
@@ -663,16 +665,26 @@ Future<void> initLocator() async {
     () => CookedRecipeLogDataSource(hiveDBProvider.cookedRecipeLogBox),
   );
   locator.registerLazySingleton(
+    () => SourceGuard(
+      log: BrokenResponseLog(hiveDBProvider.priceSourceFailureBox),
+    ),
+  );
+  locator.registerLazySingleton(
     () => StorePriceRepository([
-      AldiSuedPriceProvider(locator<http.Client>()),
+      AldiSuedPriceProvider(locator<http.Client>(), guard: locator()),
       EdekaPriceProvider(
         locator(),
         OpenPricesDataSource(locator<http.Client>()),
+        guard: locator(),
       ),
     ], locator()),
   );
   locator.registerLazySingleton(
-    () => ImportEbonReceiptUseCase(const PdfrxTextExtractor(), locator()),
+    () => ImportEbonReceiptUseCase(
+      const PdfrxTextExtractor(),
+      locator(),
+      guard: locator(),
+    ),
   );
   locator.registerLazySingleton(() => SearchStoreProductsUseCase(locator()));
   locator.registerLazySingleton(() => GetRecipePriceQuotesUseCase(locator()));
@@ -688,9 +700,7 @@ Future<void> initLocator() async {
   locator.registerFactory(
     () => RecipePriceCubit(locator(), locator(), locator(), locator()),
   );
-  locator.registerFactory(
-    () => StoreProductSearchCubit(locator(), importEbon: locator()),
-  );
+  locator.registerFactory(() => StoreProductSearchCubit(locator(), locator()));
   locator.registerFactory(
     () => ShoppingListCubit(locator(), locator(), locator()),
   );
