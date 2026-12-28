@@ -320,6 +320,13 @@ external food items by code. The nested-ingredient shape makes CSV a poor fit
 here, so recipes ship as JSON only. See `lib/core/data/dbo/recipe_dbo.dart`
 for the precise field list.
 
+Each ingredient may carry `linkedStore` (e.g. `"aldiSued"`) and
+`linkedProductId` (the store's own product id) when it is linked to a store
+product for pricing. Both are optional: they are `null` or absent on
+unlinked ingredients and in files from builds before store prices, and a
+store name the importing build does not know loads as unlinked. Store prices
+themselves are a cache and are not exported.
+
 ### `user_favourites.json`
 
 Array of the active profile's favourites
