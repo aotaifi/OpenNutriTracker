@@ -70,6 +70,7 @@ class VoiceIntentParser {
 
     final meals = <VoiceMealItem>[];
     double? pendingPortions;
+    VoiceMealSlot? mealSlot;
     for (final segment in _segments(protected.text)) {
       final (portions, rest) = _portions(segment);
       final usual = _usual.firstMatch(rest);
@@ -77,6 +78,7 @@ class VoiceIntentParser {
         meals.add(UsualMealItem(_slotOf(rest)));
         continue;
       }
+      mealSlot ??= _slotOf(rest);
       final words = _contentWords(rest);
       if (words.isEmpty) {
         if (portions == null) continue;
@@ -122,7 +124,12 @@ class VoiceIntentParser {
         slot: slot,
       );
     }
-    return LogMealsIntent(transcript, meals: meals, dayOffset: day);
+    return LogMealsIntent(
+      transcript,
+      meals: meals,
+      dayOffset: day,
+      slot: mealSlot,
+    );
   }
 
   // --- Text helpers -------------------------------------------------------

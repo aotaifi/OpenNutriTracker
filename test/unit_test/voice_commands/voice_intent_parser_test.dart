@@ -145,6 +145,17 @@ void main() {
       expect(intent.meals[0], const UsualMealItem(VoiceMealSlot.breakfast));
       final second = intent.meals[1] as RecipeMealItem;
       expect(second.match.recipe, _tikka);
+      // "Frühstück" belongs to the usual meal, not to the recipe.
+      expect(intent.slot, isNull);
+    });
+
+    test('a slot said outside the usual meal is the slot of the rest', () {
+      final intent =
+          _parse('gestern zum Mittagessen, das Übliche und Chicken Tikka')
+              as LogMealsIntent;
+      expect(intent.slot, VoiceMealSlot.lunch);
+      expect(intent.dayOffset, -1);
+      expect(intent.meals.first, const UsualMealItem(null));
     });
 
     test('several recipes with their own portions', () {

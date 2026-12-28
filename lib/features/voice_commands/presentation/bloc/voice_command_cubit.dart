@@ -67,10 +67,13 @@ class VoiceConfirm extends VoiceCommandState {
 class VoiceSuggestions extends VoiceCommandState {
   final List<RecipeSuggestion> suggestions;
 
-  const VoiceSuggestions(this.suggestions);
+  /// The meal a picked suggestion is logged as.
+  final IntakeTypeEntity type;
+
+  const VoiceSuggestions(this.suggestions, this.type);
 
   @override
-  List<Object?> get props => [suggestions];
+  List<Object?> get props => [suggestions, type];
 }
 
 class VoiceShoppingList extends VoiceCommandState {
@@ -166,18 +169,19 @@ class VoiceCommandCubit extends Cubit<VoiceCommandState> {
         await _propose([
           RecipeLogEntry(byId[recipe.recipe.id]!, portions ?? 1, _type(slot)),
         ], day);
-      case LogMealsIntent(:final meals):
+      case LogMealsIntent(:final meals, :final slot):
+        final type = _type(slot);
         final entries = <VoiceLogEntry>[];
         for (final meal in meals) {
           entries.add(switch (meal) {
             RecipeMealItem(:final match, :final portions) => RecipeLogEntry(
               byId[match.recipe.id]!,
               portions ?? 1,
-              defaultType,
+              type,
             ),
-            UsualMealItem(:final slot) => UsualLogEntry(
-              await _usualMeals.usual(_type(slot)),
-              _type(slot),
+            UsualMealItem(slot: final usualSlot) => UsualLogEntry(
+              await _usualMeals.usual(_type(usualSlot ?? slot)),
+              _type(usualSlot ?? slot),
             ),
             AmbiguousMealItem(
               :final heard,
@@ -188,14 +192,14 @@ class VoiceCommandCubit extends Cubit<VoiceCommandState> {
                 heard,
                 [for (final c in candidates) byId[c.recipe.id]!],
                 portions ?? 1,
-                defaultType,
+                type,
               ),
           });
         }
         await _propose(entries, day);
-      case SuggestRecipeIntent():
+      case SuggestRecipeIntent(:final slot):
         final suggestions = await _suggestions.suggest();
-        if (!isClosed) emit(VoiceSuggestions(suggestions));
+        if (!isClosed) emit(VoiceSuggestions(suggestions, _type(slot)));
       case AddToShoppingListIntent(:final recipes, :final items):
         emit(
           VoiceShoppingList([
@@ -208,8 +212,11 @@ class VoiceCommandCubit extends Cubit<VoiceCommandState> {
   }
 
   /// Logs one portion of a suggested [recipe] today.
-  Future<void> logRecipe(RecipeEntity recipe) =>
-      _propose([RecipeLogEntry(recipe, 1, defaultType)], _now());
+  Future<void> logRecipe(RecipeEntity recipe) async {
+    final current = state;
+    if (current is! VoiceSuggestions) return;
+    await _propose([RecipeLogEntry(recipe, 1, current.type)], _now());
+  }
 
   void setPortions(int index, double portions) {
     final current = state;

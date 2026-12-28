@@ -135,6 +135,17 @@ void main() {
       expect(again.logged.single.single.meal.name, 'Chicken Tikka');
     });
 
+    test('a slot named for the recipes applies to them all', () async {
+      final h = _Harness();
+      final state =
+          await h.say('zum Frühstück Chicken Tikka und Linsen Curry')
+              as VoiceConfirm;
+      expect(state.entries.map((e) => e.type), [
+        IntakeTypeEntity.breakfast,
+        IntakeTypeEntity.breakfast,
+      ]);
+    });
+
     test('yesterday is logged to yesterday', () async {
       final h = _Harness(immediate: true);
       await h.say('gestern Linsen Curry gegessen, anderthalb Portionen');
@@ -186,17 +197,17 @@ void main() {
     });
   });
 
-  test('suggestions can be logged', () async {
+  test('suggestions can be logged, to the meal asked about', () async {
     final suggestion = RecipeSuggestion(recipe: _tikka, kcalPerPortion: 500);
     final h = _Harness(suggestions: [suggestion]);
     expect(
-      await h.say('Was kochen wir heute?'),
-      VoiceSuggestions([suggestion]),
+      await h.say('Was kochen wir heute Mittag?'),
+      VoiceSuggestions([suggestion], IntakeTypeEntity.lunch),
     );
     await h.cubit.logRecipe(_tikka);
     expect(
       (h.cubit.state as VoiceConfirm).entries.single,
-      RecipeLogEntry(_tikka, 1, IntakeTypeEntity.dinner),
+      RecipeLogEntry(_tikka, 1, IntakeTypeEntity.lunch),
     );
   });
 

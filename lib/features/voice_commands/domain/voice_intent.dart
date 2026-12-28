@@ -111,14 +111,19 @@ class LogMealsIntent extends VoiceIntent {
   final List<VoiceMealItem> meals;
   final int dayOffset;
 
+  /// The slot named outside the usual-meal items, for the other items and
+  /// a plain "das Übliche".
+  final VoiceMealSlot? slot;
+
   const LogMealsIntent(
     super.transcript, {
     required this.meals,
     this.dayOffset = 0,
+    this.slot,
   });
 
   @override
-  List<Object?> get props => [transcript, meals, dayOffset];
+  List<Object?> get props => [transcript, meals, dayOffset, slot];
 }
 
 /// "Was kochen wir heute?"
