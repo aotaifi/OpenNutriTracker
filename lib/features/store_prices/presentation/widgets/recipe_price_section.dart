@@ -48,6 +48,13 @@ class RecipePriceSection extends StatelessWidget {
     final missing = cost.lines.where((l) => l.costCents == null).length;
     final proteinPerEuro = cost.proteinPerEuro;
     final oldest = cost.oldestFetchedAt;
+    final freshness = [
+      if (oldest != null) s.storePriceAsOf(PriceFormat.date(context, oldest)),
+      if (state.refreshFailed)
+        s.storePriceRefreshFailed
+      else if (oldest != null && cost.isStale)
+        s.storePriceOutdated,
+    ];
 
     return AppCard(
       padding: const EdgeInsets.all(Dimens.spacing16),
@@ -83,13 +90,13 @@ class RecipePriceSection extends StatelessWidget {
                 ),
             ],
           ),
-          const SizedBox(height: Dimens.spacing8),
-          _row(
-            context,
-            s.storePricePerPortionLabel,
-            money(cost.perPortionCents, atLeast: perPortionKnown),
-            emphasize: true,
-          ),
+          if (servings != null && servings > 0)
+            _row(
+              context,
+              s.storePricePerPortionLabel,
+              money(cost.perPortionCents, atLeast: perPortionKnown),
+              emphasize: true,
+            ),
           _row(
             context,
             s.storePriceTotalLabel,
@@ -99,58 +106,35 @@ class RecipePriceSection extends StatelessWidget {
             _row(
               context,
               s.storePriceProteinPerEuroLabel,
-              s.storePriceProteinPerEuroValue(
-                PriceFormat.decimal(context, proteinPerEuro),
+              '${PriceFormat.decimal(context, proteinPerEuro)} g',
+            ),
+          if (missing > 0)
+            Padding(
+              padding: const EdgeInsets.only(top: Dimens.spacing8),
+              child: Text(
+                s.storePriceIncompleteHint(missing, cost.lines.length),
+                style: muted,
               ),
             ),
-          if (missing > 0) ...[
-            const SizedBox(height: Dimens.spacing8),
-            Text(
-              s.storePriceIncompleteHint(missing, cost.lines.length),
-              style: muted,
-            ),
-          ],
-          if (servings == null || servings <= 0) ...[
-            const SizedBox(height: Dimens.spacing4),
-            Text(s.storePriceNoServingsHint, style: muted),
-          ],
           for (final line in cost.availabilityWarnings)
             Padding(
               padding: const EdgeInsets.only(top: Dimens.spacing4),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(
-                    Icons.warning_amber_rounded,
-                    size: 16,
-                    color: theme.colorScheme.error,
-                  ),
-                  const SizedBox(width: Dimens.spacing4),
-                  Expanded(
-                    child: Text(
-                      PriceFormat.availabilityWarning(
-                            context,
-                            line.product!,
-                            notListed: line.quote?.notListed ?? false,
-                          ) ??
-                          '',
-                      style: warningStyle,
-                    ),
-                  ),
-                ],
+              child: Text(
+                '${line.product!.name} · '
+                '${PriceFormat.availabilityWarning(context, line.product!, notListed: line.quote?.notListed ?? false) ?? ''}',
+                style: warningStyle,
               ),
             ),
-          if (oldest != null) ...[
-            const SizedBox(height: Dimens.spacing8),
-            Text(
-              cost.isStale
-                  ? s.storePriceOutdated(PriceFormat.date(context, oldest))
-                  : s.storePriceAsOf(PriceFormat.date(context, oldest)),
-              style: cost.isStale ? warningStyle : muted,
+          if (freshness.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: Dimens.spacing8),
+              child: Text(
+                freshness.join(' · '),
+                style: cost.isStale || state.refreshFailed
+                    ? warningStyle
+                    : muted,
+              ),
             ),
-          ],
-          if (state.refreshFailed)
-            Text(s.storePriceRefreshFailed, style: warningStyle),
         ],
       ),
     );

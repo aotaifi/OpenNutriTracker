@@ -178,7 +178,6 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
               text: transcript.trim().isEmpty
                   ? S.of(context).voiceCommandNothingHeard
                   : S.of(context).voiceCommandNotUnderstood(transcript),
-              hint: true,
               onRetry: _retry,
             ),
             VoiceShoppingList(:final unknown) => _Message(
@@ -234,10 +233,10 @@ class _Listening extends StatelessWidget {
         const SizedBox(height: 16),
         Semantics(
           identifier: 'voice-command-stop',
-          child: OutlinedButton.icon(
+          child: IconButton.filledTonal(
+            tooltip: s.voiceInputStopTooltip,
             onPressed: onStop,
             icon: const Icon(Icons.stop_rounded),
-            label: Text(s.voiceInputStopTooltip),
           ),
         ),
       ],
@@ -248,14 +247,12 @@ class _Listening extends StatelessWidget {
 class _Message extends StatelessWidget {
   final IconData icon;
   final String text;
-  final bool hint;
   final VoidCallback onRetry;
 
   const _Message({
     required this.icon,
     required this.text,
     required this.onRetry,
-    this.hint = false,
   });
 
   @override
@@ -268,16 +265,6 @@ class _Message extends StatelessWidget {
         Icon(icon, size: 40, color: theme.colorScheme.onSurfaceVariant),
         const SizedBox(height: 12),
         Text(text, textAlign: TextAlign.center),
-        if (hint) ...[
-          const SizedBox(height: 8),
-          Text(
-            s.voiceCommandHint,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ],
         const SizedBox(height: 16),
         Semantics(
           identifier: 'voice-command-retry',
@@ -566,62 +553,46 @@ class _Suggestions extends StatelessWidget {
           style: theme.textTheme.titleMedium,
         ),
         for (final (index, suggestion) in suggestions.indexed)
-          Card(
-            margin: const EdgeInsets.only(top: 12),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 8, 4),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    suggestion.recipe.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleMedium,
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(
+              suggestion.recipe.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            subtitle: Text(
+              [
+                EnergyDisplay.formatWithUnit(
+                  context,
+                  suggestion.kcalPerPortion,
+                ),
+                if (suggestion.proteinPerEuro case final value?)
+                  s.storePriceProteinPerEuroValue(
+                    PriceFormat.decimal(context, value),
                   ),
-                  Text(
-                    [
-                      s.voiceCommandPerPortion(
-                        EnergyDisplay.formatWithUnit(
-                          context,
-                          suggestion.kcalPerPortion,
-                        ),
-                      ),
-                      if (suggestion.proteinPerEuro case final value?)
-                        '${s.storePriceProteinPerEuroLabel} '
-                            '${s.storePriceProteinPerEuroValue(PriceFormat.decimal(context, value))}',
-                      if (suggestion.lastEaten case final eaten?)
-                        s.voiceCommandLastEaten(now.difference(eaten).inDays)
-                      else
-                        s.voiceCommandNeverEaten,
-                    ].join(' · '),
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
+                if (suggestion.lastEaten case final eaten?)
+                  s.voiceCommandLastEaten(now.difference(eaten).inDays),
+              ].join(' · '),
+            ),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Semantics(
+                  identifier: 'voice-suggestion-shopping-${index + 1}',
+                  child: IconButton(
+                    tooltip: s.shoppingListTitle,
+                    onPressed: () => onShoppingList(suggestion.recipe),
+                    icon: const Icon(Icons.shopping_cart_outlined),
                   ),
-                  Wrap(
-                    alignment: WrapAlignment.end,
-                    spacing: 8,
-                    children: [
-                      Semantics(
-                        identifier: 'voice-suggestion-shopping-${index + 1}',
-                        child: TextButton.icon(
-                          onPressed: () => onShoppingList(suggestion.recipe),
-                          icon: const Icon(Icons.shopping_cart_outlined),
-                          label: Text(s.shoppingListTitle),
-                        ),
-                      ),
-                      Semantics(
-                        identifier: 'voice-suggestion-log-${index + 1}',
-                        child: FilledButton.tonal(
-                          onPressed: () => onLog(suggestion.recipe),
-                          child: Text(s.voiceCommandLog),
-                        ),
-                      ),
-                    ],
+                ),
+                Semantics(
+                  identifier: 'voice-suggestion-log-${index + 1}',
+                  child: FilledButton.tonal(
+                    onPressed: () => onLog(suggestion.recipe),
+                    child: Text(s.voiceCommandLog),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
       ],

@@ -40,10 +40,10 @@ class _VoiceSettingsScreenState extends State<VoiceSettingsScreen> {
 
   String _subtitle(S s, IntakeTypeEntity type) {
     final set = _settings.usualMeal(type);
-    if (set != null) return s.voiceCommandUsualSet(_foods(set));
+    if (set != null) return _foods(set);
     final learned = _learned[type]?.firstOrNull;
     return learned == null
-        ? s.voiceCommandUsualNone
+        ? s.voiceCommandUsualAutomatic
         : s.voiceCommandUsualLearned(_foods(learned));
   }
 
@@ -111,7 +111,6 @@ class _VoiceSettingsScreenState extends State<VoiceSettingsScreen> {
             identifier: 'voice-settings-immediate',
             child: SwitchListTile(
               title: Text(s.voiceCommandImmediateLabel),
-              subtitle: Text(s.voiceCommandImmediateSubtitle),
               value: _settings.immediateLog,
               onChanged: (value) async {
                 await _settings.setImmediateLog(value);

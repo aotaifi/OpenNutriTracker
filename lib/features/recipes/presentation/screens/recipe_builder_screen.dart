@@ -238,7 +238,6 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
                 child: SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text(S.of(context).recipeSharedLabel),
-                  subtitle: Text(S.of(context).recipeSharedSubtitle),
                   value: state.shared,
                   onChanged: (v) => _bloc.add(UpdateSharedEvent(v)),
                 ),

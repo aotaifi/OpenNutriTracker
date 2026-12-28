@@ -38,6 +38,7 @@ class ShareSyncSettingsTile extends StatelessWidget {
       );
 }
 
+/// One line: the error if the last sync failed, else when it last ran.
 String shareSyncStatusText(BuildContext context, ShareSyncStatus status) {
   final s = S.of(context);
   if (!status.configured) return s.shareSyncOffLabel;
@@ -48,15 +49,15 @@ String shareSyncStatusText(BuildContext context, ShareSyncStatus status) {
     ShareSyncError.unknown => s.shareSyncErrorUnknown,
     null => null,
   };
+  if (error != null) return error;
   final at = status.lastSyncAt;
-  final last = at == null
+  return at == null
       ? s.shareSyncNeverLabel
       : s.shareSyncLastLabel(
           DateFormat.yMd(
             Localizations.localeOf(context).toString(),
           ).add_Hm().format(at),
         );
-  return error == null ? last : '$error\n$last';
 }
 
 /// Share link, who is who, and who cooks on which day.
@@ -139,8 +140,27 @@ class _ShareSettingsScreenState extends State<ShareSettingsScreen> {
     final s = S.of(context);
     final theme = Theme.of(context);
     final weekday = DateFormat.E(Localizations.localeOf(context).toString());
+    const compact = ButtonStyle(
+      visualDensity: VisualDensity.compact,
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    );
+    Widget header(String text) => Padding(
+      padding: const EdgeInsets.only(
+        top: Dimens.spacing20,
+        bottom: Dimens.spacing8,
+      ),
+      child: Text(text, style: theme.textTheme.titleSmall),
+    );
     return Scaffold(
-      appBar: AppBar(title: Text(s.shareSyncTitle)),
+      appBar: AppBar(
+        title: Text(s.shareSyncTitle),
+        actions: [
+          Semantics(
+            identifier: 'share-sync-save',
+            child: TextButton(onPressed: _save, child: Text(s.buttonSaveLabel)),
+          ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(Dimens.spacing16),
         children: [
@@ -153,7 +173,6 @@ class _ShareSettingsScreenState extends State<ShareSettingsScreen> {
               decoration: InputDecoration(
                 labelText: s.shareSyncLinkLabel,
                 errorText: _linkInvalid ? s.shareSyncLinkInvalid : null,
-                errorMaxLines: 3,
               ),
             ),
           ),
@@ -168,25 +187,31 @@ class _ShareSettingsScreenState extends State<ShareSettingsScreen> {
             ),
           ),
           const SizedBox(height: Dimens.spacing12),
-          for (final i in [0, 1]) ...[
-            Semantics(
-              identifier: 'share-sync-name-${i + 1}',
-              child: TextField(
-                controller: _names[i],
-                textCapitalization: TextCapitalization.words,
-                decoration: InputDecoration(
-                  labelText: s.shareSyncPersonLabel(i + 1),
+          Row(
+            children: [
+              for (final i in [0, 1]) ...[
+                if (i == 1) const SizedBox(width: Dimens.spacing12),
+                Expanded(
+                  child: Semantics(
+                    identifier: 'share-sync-name-${i + 1}',
+                    child: TextField(
+                      controller: _names[i],
+                      textCapitalization: TextCapitalization.words,
+                      decoration: InputDecoration(
+                        labelText: s.shareSyncPersonLabel(i + 1),
+                      ),
+                      onChanged: (_) => setState(() {}),
+                    ),
+                  ),
                 ),
-                onChanged: (_) => setState(() {}),
-              ),
-            ),
-            const SizedBox(height: Dimens.spacing12),
-          ],
-          Text(s.shareSyncIAmLabel, style: theme.textTheme.titleSmall),
-          const SizedBox(height: Dimens.spacing8),
+              ],
+            ],
+          ),
+          header(s.shareSyncIAmLabel),
           Semantics(
             identifier: 'share-sync-me',
             child: SegmentedButton<int>(
+              style: compact,
               segments: [
                 for (final i in [0, 1])
                   ButtonSegment(value: i, label: _label(_name(i))),
@@ -196,15 +221,14 @@ class _ShareSettingsScreenState extends State<ShareSettingsScreen> {
                   setState(() => _members = _members.copyWith(me: v.single)),
             ),
           ),
-          const SizedBox(height: Dimens.spacing20),
-          Text(s.shareSyncCookDaysLabel, style: theme.textTheme.titleSmall),
+          header(s.shareSyncCookDaysLabel),
           for (var day = DateTime.monday; day <= DateTime.sunday; day++)
             Padding(
-              padding: const EdgeInsets.only(top: Dimens.spacing8),
+              padding: const EdgeInsets.only(bottom: Dimens.spacing8),
               child: Row(
                 children: [
                   SizedBox(
-                    width: 48,
+                    width: 40,
                     child: Text(
                       // 2024-01-01 was a Monday.
                       weekday.format(DateTime(2024, 1, day)),
@@ -219,6 +243,7 @@ class _ShareSettingsScreenState extends State<ShareSettingsScreen> {
                       identifier: 'share-sync-day-$day',
                       container: true,
                       child: SegmentedButton<int>(
+                        style: compact,
                         showSelectedIcon: false,
                         segments: [
                           for (final i in [0, 1])
@@ -237,36 +262,25 @@ class _ShareSettingsScreenState extends State<ShareSettingsScreen> {
                 ],
               ),
             ),
-          const SizedBox(height: Dimens.spacing20),
-          Text(s.shareSyncPrivacyNote, style: theme.textTheme.bodySmall),
-          const SizedBox(height: Dimens.spacing20),
-          Semantics(
-            identifier: 'share-sync-save',
-            child: FilledButton(
-              onPressed: _save,
-              child: Text(s.buttonSaveLabel),
-            ),
-          ),
-          const SizedBox(height: Dimens.spacing20),
+          const SizedBox(height: Dimens.spacing12),
           BlocBuilder<ShareSyncCubit, ShareSyncStatus>(
             bloc: _sync,
-            builder: (context, status) => Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(shareSyncStatusText(context, status)),
-                if (status.error == ShareSyncError.skipped &&
-                    status.errorDetail != null)
-                  Text(status.errorDetail!, style: theme.textTheme.bodySmall),
-                const SizedBox(height: Dimens.spacing8),
-                Semantics(
-                  identifier: 'share-sync-now',
-                  child: OutlinedButton.icon(
-                    onPressed: status.running ? null : _sync.sync,
-                    icon: const Icon(Icons.sync),
-                    label: Text(s.shareSyncNowLabel),
-                  ),
+            builder: (context, status) => ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(shareSyncStatusText(context, status)),
+              subtitle:
+                  status.error == ShareSyncError.skipped &&
+                      status.errorDetail != null
+                  ? Text(status.errorDetail!)
+                  : null,
+              trailing: Semantics(
+                identifier: 'share-sync-now',
+                child: IconButton(
+                  tooltip: s.shareSyncNowLabel,
+                  onPressed: status.running ? null : _sync.sync,
+                  icon: const Icon(Icons.sync),
                 ),
-              ],
+              ),
             ),
           ),
         ],

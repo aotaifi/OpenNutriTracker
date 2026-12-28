@@ -554,15 +554,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
               const SizedBox(height: Dimens.spacing20),
               SettingsCategoryHeader(
                 palette: palette,
-                label: S.of(context).shareSyncTitle,
-              ),
-              SettingsGroup(
-                palette: palette,
-                tiles: [ShareSyncSettingsTile(palette: palette)],
-              ),
-              const SizedBox(height: Dimens.spacing20),
-              SettingsCategoryHeader(
-                palette: palette,
                 label: S.of(context).settingsCategoryData,
               ),
               SettingsGroup(
@@ -600,12 +591,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       badge: S.of(context).aiAssistExperimentalLabel,
                       onTap: () => _openAiAssistDialog(context),
                     ),
+                  ShareSyncSettingsTile(palette: palette),
                   SettingsTile(
                     identifier: 'settings-voice-commands',
                     palette: palette,
                     icon: Icons.mic_rounded,
                     title: S.of(context).voiceCommandSettingsTitle,
-                    subtitle: S.of(context).voiceCommandSettingsSubtitle,
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
                         builder: (_) => const VoiceSettingsScreen(),

@@ -30,7 +30,7 @@ abstract final class PriceFormat {
     };
   }
 
-  /// "From receipt · 12/12/2026" / "Open Prices · 12/15/2026" for prices
+  /// "Receipt 12/12/2026" / "Open Prices · 12/15/2026" for prices
   /// that do not come from the store itself; null otherwise.
   static String? source(BuildContext context, StoreProductEntity product) {
     final s = S.of(context);
@@ -58,23 +58,18 @@ abstract final class PriceFormat {
     }
   }
 
-  /// One line describing why a product may not be on the shelf, or null.
+  /// Why a product may not be on the shelf, or null.
   static String? availabilityWarning(
     BuildContext context,
     StoreProductEntity product, {
     bool notListed = false,
   }) {
     final s = S.of(context);
-    final store = storeName(context, product.store);
-    if (notListed) return s.storeProductNotListed(product.name, store);
+    if (notListed) return s.storeProductNotListed;
     return switch (product.availability) {
       StoreAvailability.available => null,
-      StoreAvailability.discontinued => s.storeAvailabilityDiscontinued(
-        product.name,
-        store,
-      ),
+      StoreAvailability.discontinued => s.storeAvailabilityDiscontinued,
       StoreAvailability.availableFrom => s.storeAvailabilityFrom(
-        product.name,
         product.availableFrom == null
             ? '?'
             : date(context, product.availableFrom!),

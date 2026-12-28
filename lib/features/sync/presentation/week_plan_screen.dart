@@ -101,6 +101,7 @@ class _WeekPlanScreenState extends State<WeekPlanScreen> {
                     child: ListTile(
                       leading: const Icon(Icons.group_outlined),
                       title: Text(s.weekPlanSetupHint),
+                      trailing: const Icon(Icons.chevron_right),
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute<void>(
                           builder: (_) => const ShareSettingsScreen(),
@@ -194,12 +195,14 @@ class _DayCard extends StatelessWidget {
       Localizations.localeOf(context).toString(),
     ).format(date);
     return Card(
+      margin: const EdgeInsets.only(bottom: Dimens.spacing8),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: Dimens.spacing8),
+        padding: const EdgeInsets.symmetric(vertical: Dimens.spacing4),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             ListTile(
+              dense: true,
               title: Text(
                 '$title · $cook',
                 maxLines: 1,
@@ -219,7 +222,7 @@ class _DayCard extends StatelessWidget {
             for (final (index, id) in ids.indexed)
               ListTile(
                 dense: true,
-                leading: const Icon(Icons.restaurant_menu_outlined),
+                visualDensity: VisualDensity.compact,
                 title: Text(
                   state.recipes[id]?.name ?? s.weekPlanUnknownRecipe,
                   maxLines: 1,

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:opennutritracker/core/styles/app_palette.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/features/store_prices/domain/entity/package_size.dart';
@@ -171,9 +170,6 @@ class _LineTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = S.of(context);
     final theme = Theme.of(context);
-    final palette = theme.brightness == Brightness.dark
-        ? AppPalette.dark
-        : AppPalette.light;
     final product = line.product;
     final count = line.packageCount;
     final parsed = product.packageSize;
@@ -201,12 +197,10 @@ class _LineTile extends StatelessWidget {
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(packages),
           Text(
-            line.ingredientNames.join(', '),
+            [packages, ...line.ingredientNames].join(' · '),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: palette.textMuted),
           ),
           if (warning != null)
             Text(warning, style: TextStyle(color: theme.colorScheme.error)),

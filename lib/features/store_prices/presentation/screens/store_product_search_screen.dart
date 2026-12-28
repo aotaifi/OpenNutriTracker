@@ -180,9 +180,6 @@ class _StoreProductSearchScreenState extends State<StoreProductSearchScreen> {
     final store = PriceFormat.storeName(context, state.store);
     switch (state.status) {
       case StoreSearchStatus.idle:
-        if (_cubit.canImportReceipt(state.store)) {
-          return _message(context, s.storeEdekaSearchHint);
-        }
         return const SizedBox.shrink();
       case StoreSearchStatus.loading:
         return const Center(child: CircularProgressIndicator());
@@ -223,16 +220,15 @@ class _ResultTile extends StatelessWidget {
       if (product.brand != null) product.brand!,
       if (product.sellingSizeText != null) product.sellingSizeText!,
       if (product.comparisonPriceText != null) product.comparisonPriceText!,
+      ?PriceFormat.source(context, product),
     ].join(' · ');
     final warning = PriceFormat.availabilityWarning(context, product);
-    final source = PriceFormat.source(context, product);
     return ListTile(
       title: Text(product.name, maxLines: 2, overflow: TextOverflow.ellipsis),
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (details.isNotEmpty) Text(details),
-          if (source != null) Text(source),
           if (warning != null)
             Text(warning, style: TextStyle(color: theme.colorScheme.error)),
         ],
