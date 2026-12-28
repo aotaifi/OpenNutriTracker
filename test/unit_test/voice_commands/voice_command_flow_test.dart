@@ -165,7 +165,7 @@ void main() {
       final h = _Harness(immediate: true);
       await h.say('gestern Linsen Curry gegessen, anderthalb Portionen');
       final intake = h.logged.single.single;
-      expect(intake.dateTime, _now.subtract(const Duration(days: 1)));
+      expect(intake.dateTime, DateTime(2026, 12, 27, 19));
       // No servings count: a portion is the whole recipe.
       expect(intake.unit, 'g');
       expect(intake.amount, 1500);

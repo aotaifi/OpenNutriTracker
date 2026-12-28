@@ -167,7 +167,9 @@ class VoiceCommandCubit extends Cubit<VoiceCommandState> {
     ];
     final byId = {for (final r in _recipes) r.id: r};
     final intent = _parser.parse(transcript, candidates);
-    final day = _now().add(Duration(days: _dayOffset(intent)));
+    final now = _now();
+    // By calendar day, not 24 hours, so a DST change cannot skip a day.
+    final day = now.copyWith(day: now.day + _dayOffset(intent));
     switch (intent) {
       case LogCookedIntent(:final recipe, :final portions, :final slot):
         await _propose([
