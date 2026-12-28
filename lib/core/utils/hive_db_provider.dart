@@ -16,6 +16,8 @@ import 'package:opennutritracker/core/data/dbo/user_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/water_intake_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/weight_log_dbo.dart';
 import 'package:opennutritracker/core/utils/hive_storage_integrity_exception.dart';
+import 'package:opennutritracker/features/store_prices/data/dbo/cooked_recipe_log_dbo.dart';
+import 'package:opennutritracker/features/store_prices/data/dbo/store_product_dbo.dart';
 import 'package:opennutritracker/hive_registrar.g.dart';
 
 /// Owns every Hive box the app uses.
@@ -75,6 +77,12 @@ class HiveDBProvider extends ChangeNotifier {
   // Only the genuinely personal nutrition goals live in the per-profile
   // ConfigBox; everything else is read from here.
   static const appConfigBoxName = 'AppConfigBox';
+  // Last known store prices (Aldi Süd, ...). Global: a price is a fact
+  // about the store, not about a profile.
+  static const storePriceBoxName = 'StorePriceBox';
+  // "Cooked today, N portions" events with their cost. Global like the
+  // recipe library it refers to; each record carries its profile id.
+  static const cookedRecipeLogBoxName = 'CookedRecipeLogBox';
 
   // The base names of every per-profile box, used when opening, closing,
   // or deleting a profile's box-set. The custom-meal, recipe and
@@ -105,6 +113,8 @@ class HiveDBProvider extends ChangeNotifier {
   late final Box<MealDBO> customMealBox;
   late final Box<RecipeDBO> recipeBox;
   late final Box<CustomActivityTemplateDBO> customActivityTemplateBox;
+  late final Box<StoreProductDBO> storePriceBox;
+  late final Box<CookedRecipeLogDBO> cookedRecipeLogBox;
 
   // Per-profile boxes. Nullable rather than `late` so that a read during
   // the brief close/open window of a profile switch throws a descriptive
@@ -190,6 +200,8 @@ class HiveDBProvider extends ChangeNotifier {
     customActivityTemplateBox = await _openEncryptedBox(
       customActivityTemplateBoxName,
     );
+    storePriceBox = await _openEncryptedBox(storePriceBoxName);
+    cookedRecipeLogBox = await _openEncryptedBox(cookedRecipeLogBoxName);
   }
 
   /// Opens the per-profile box-set for [profileId] / [boxSuffix] and
