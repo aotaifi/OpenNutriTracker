@@ -1,11 +1,12 @@
 import 'package:opennutritracker/core/domain/entity/intake_entity.dart';
-import 'package:opennutritracker/core/domain/entity/intake_type_entity.dart';
 import 'package:opennutritracker/core/domain/entity/recipe_entity.dart';
 import 'package:opennutritracker/core/domain/usecase/add_intake_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/add_tracked_day_usecase.dart';
+import 'package:opennutritracker/core/domain/usecase/get_config_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_kcal_goal_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_macro_goal_usecase.dart';
 import 'package:opennutritracker/core/utils/id_generator.dart';
+import 'package:opennutritracker/core/utils/meal_type_suggester.dart';
 import 'package:opennutritracker/core/utils/tracked_day_lock.dart';
 
 /// Logs one portion of a recipe into the active profile's diary, without
@@ -13,6 +14,7 @@ import 'package:opennutritracker/core/utils/tracked_day_lock.dart';
 class LogRecipePortionUseCase {
   final AddIntakeUsecase _addIntake;
   final AddTrackedDayUsecase _addTrackedDay;
+  final GetConfigUsecase _config;
   final GetKcalGoalUsecase _kcalGoal;
   final GetMacroGoalUsecase _macroGoal;
 
@@ -22,17 +24,11 @@ class LogRecipePortionUseCase {
   LogRecipePortionUseCase(
     this._addIntake,
     this._addTrackedDay,
+    this._config,
     this._kcalGoal,
     this._macroGoal,
     this._onLogged,
   );
-
-  /// Breakfast before 11, lunch before 15, dinner otherwise.
-  static IntakeTypeEntity intakeTypeAt(DateTime at) => at.hour < 11
-      ? IntakeTypeEntity.breakfast
-      : at.hour < 15
-      ? IntakeTypeEntity.lunch
-      : IntakeTypeEntity.dinner;
 
   /// Grams of one portion; without a servings count the whole recipe.
   static double portionGrams(RecipeEntity recipe) {
@@ -47,7 +43,11 @@ class LogRecipePortionUseCase {
       id: IdGenerator.getUniqueID(),
       unit: 'g',
       amount: portionGrams(recipe),
-      type: intakeTypeAt(at),
+      // Filed like the add button suggests, never under a hidden meal.
+      type: MealTypeSuggester.suggestFromTime(
+        at,
+        mealSharesPct: (await _config.getConfig()).mealKcalSharesPct,
+      ),
       meal: recipe.toMealEntity(),
       dateTime: at,
     );

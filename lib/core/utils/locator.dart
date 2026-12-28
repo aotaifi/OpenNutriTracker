@@ -726,11 +726,18 @@ Future<void> initLocator() async {
     ),
   );
   locator.registerLazySingleton(
-    () => LogRecipePortionUseCase(locator(), locator(), locator(), locator(), () {
-      locator<HomeBloc>().add(const LoadItemsEvent());
-      locator<DiaryBloc>().add(const LoadDiaryYearEvent());
-      locator<CalendarDayBloc>().add(RefreshCalendarDayEvent());
-    }),
+    () => LogRecipePortionUseCase(
+      locator(),
+      locator(),
+      locator(),
+      locator(),
+      locator(),
+      () {
+        locator<HomeBloc>().add(const LoadItemsEvent());
+        locator<DiaryBloc>().add(const LoadDiaryYearEvent());
+        locator<CalendarDayBloc>().add(const RefreshCalendarDayEvent());
+      },
+    ),
   );
   locator.registerLazySingleton(
     () => SyncShareUseCase(

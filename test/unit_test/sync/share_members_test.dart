@@ -1,6 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:opennutritracker/core/domain/entity/intake_type_entity.dart';
-import 'package:opennutritracker/features/recipes/domain/usecase/log_recipe_portion_usecase.dart';
 import 'package:opennutritracker/features/sync/domain/entity/share_members.dart';
 
 void main() {
@@ -40,14 +38,5 @@ void main() {
       expect(members.isComplete, isTrue);
       expect(const ShareMembers(names: ['Ali', ' ']).isComplete, isFalse);
     });
-  });
-
-  test('an automatic portion is filed by the time of day', () {
-    IntakeTypeEntity at(int hour) =>
-        LogRecipePortionUseCase.intakeTypeAt(DateTime(2026, 12, 30, hour));
-    expect(at(8), IntakeTypeEntity.breakfast);
-    expect(at(12), IntakeTypeEntity.lunch);
-    expect(at(15), IntakeTypeEntity.dinner);
-    expect(at(23), IntakeTypeEntity.dinner);
   });
 }
