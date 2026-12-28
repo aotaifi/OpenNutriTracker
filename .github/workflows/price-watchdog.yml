@@ -1,0 +1,86 @@
+# Price-source watchdog.
+#
+# The app reads supermarket prices from unofficial endpoints (Aldi Süd today)
+# that can change or disappear without notice. This job probes them every six
+# hours with tools/price_watchdog/check_price_sources.py and FAILS when they
+# break. A failed scheduled run is what triggers GitHub's e-mail: GitHub mails
+# the person who last changed this file's `schedule:` about failed scheduled
+# runs (Settings -> Notifications -> Actions, on by default).
+#
+# On top of the e-mail it keeps one tracking issue, "Preisquelle ausgefallen":
+# opened (or commented on) while the source is broken, closed automatically
+# once a run passes again. Built-in GITHUB_TOKEN only; no secrets. Forks
+# start with Issues switched off (Settings -> General -> Features -> Issues);
+# the issue steps are best-effort, so the e-mail works either way.
+#
+# Note: if only this job fails but prices work in the app, the retailer may be
+# blocking GitHub's data-centre IPs rather than the API being down.
+name: Price watchdog
+
+on:
+  schedule:
+    # Minute 17 rather than 0: top-of-the-hour schedules are delayed most.
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: price-watchdog
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    env:
+      ISSUE_TITLE: Preisquelle ausgefallen
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Probe price sources
+        id: probe
+        env:
+          PRICE_WATCHDOG_REPORT: ${{ runner.temp }}/price-report.md
+        run: python3 tools/price_watchdog/check_price_sources.py
+
+      # Edeka: add a second probe here once the app reads an Edeka source.
+
+      - name: Open or update the tracking issue
+        if: failure() && steps.probe.outcome == 'failure'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPORT: ${{ runner.temp }}/price-report.md
+        run: |
+          set -euo pipefail
+          body="$(cat "$REPORT")
+
+          Run: $RUN_URL"
+          existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --limit 100 \
+            --json number,title --jq 'map(select(.title == env.ISSUE_TITLE)) | .[0].number // empty')
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --repo "$GITHUB_REPOSITORY" --body "$body"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$ISSUE_TITLE" --body "$body"
+          fi
+
+      - name: Close the tracking issue once prices work again
+        if: success()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh issue list --repo "$GITHUB_REPOSITORY" --state open --limit 100 \
+            --json number,title --jq '.[] | select(.title == env.ISSUE_TITLE) | .number' |
+          while read -r number; do
+            gh issue close "$number" --repo "$GITHUB_REPOSITORY" \
+              --comment "✅ Preisquelle funktioniert wieder / price source is back: $RUN_URL"
+          done
