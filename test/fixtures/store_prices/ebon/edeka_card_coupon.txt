@@ -1,0 +1,32 @@
+EDEKA Center
+Musterallee 10
+12345 Beispielstadt
+                                      EUR
+Kaffee Bohnen 500g             6,99 A
+Coupon Kaffee                 -1,00 A
+Apfelschorle 0,5L              1,58 B
+2 x 0,79
+Pfand 0,25                     0,50 B *
+2 x 0,25
+Rispentomaten                  1,94 A
+0,486 kg x 3,99 EUR/kg
+Leergut                       -0,75 B *
+App Gutschein                 -2,00 A
+Butter 250g                    2,29 A
+--------------------------------------
+Posten: 8
+SUMME EUR                      9,55
+Geg. EC-Cash               €   9,55
+          * *  Kundenbeleg  * *
+Datum:                    18.12.2026
+Uhrzeit:               09:14:03 Uhr
+Kartenzahlung
+girocard
+Nr.             ############1234
+Betrag EUR                     9,55
+Zahlung erfolgt
+MwSt. %       Netto    MwSt.   Brutto
+A= 7,0%        7,68     0,54     8,22
+B=19,0%        1,12     0,21     1,33
+Summe          8,80     0,75     9,55
+18.12.2026 09:14  Bon-Nr.:815

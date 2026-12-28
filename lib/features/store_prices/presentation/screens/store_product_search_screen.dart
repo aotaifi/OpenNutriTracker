@@ -163,8 +163,7 @@ class _StoreProductSearchScreenState extends State<StoreProductSearchScreen> {
           PriceFormat.date(context, date ?? DateTime.now()),
         ),
         if (result.dateMissing) s.storeImportEbonDateMissing,
-        if (result.receipt.sumMatchesTotal == false)
-          s.storeImportEbonSumMismatch,
+        if (result.receipt.isUncertain) s.storeImportEbonSumMismatch,
       ].join('\n');
     } on EbonImportException {
       message = s.storeImportEbonUnreadable;

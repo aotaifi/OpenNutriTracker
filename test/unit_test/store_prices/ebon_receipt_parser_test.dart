@@ -110,6 +110,75 @@ void main() {
     });
   });
 
+  group('Edeka layout, cash', () {
+    final receipt = _fixture('edeka_cash');
+
+    test('reads the euro-sign total and the item count', () {
+      expect(receipt.totalCents, 675);
+      expect(receipt.printedItemCount, 6);
+      expect(receipt.isUncertain, isFalse);
+      expect(receipt.unparsedLines, isEmpty);
+      expect(receipt.purchasedAt, DateTime(2026, 12, 16, 17, 42));
+    });
+
+    test('reads items and leaves payment and tax lines out', () {
+      expect(receipt.items.map((i) => (i.name, i.kind, i.totalCents)), [
+        ('Gouda jung Scheiben', ReceiptLineKind.product, 199),
+        ('Vollmilch 3,8% 1L', ReceiptLineKind.product, 119),
+        ('Bananen', ReceiptLineKind.product, 133),
+        ('Mineralwasser 1,5L', ReceiptLineKind.product, 59),
+        ('BW Pfand', ReceiptLineKind.deposit, 25),
+        ('Brötchen', ReceiptLineKind.product, 140),
+      ]);
+      expect(receipt.items[2].unit, ReceiptQuantityUnit.kilogram);
+      expect(receipt.items[2].unitPriceCents, 179);
+      expect(receipt.items[5].quantity, 4);
+    });
+  });
+
+  group('Edeka layout, card and coupons', () {
+    final receipt = _fixture('edeka_card_coupon');
+
+    test('treats coupons as discounts and reconciles', () {
+      expect(receipt.items.map((i) => (i.name, i.kind, i.totalCents)), [
+        ('Kaffee Bohnen 500g', ReceiptLineKind.product, 699),
+        ('Coupon Kaffee', ReceiptLineKind.discount, -100),
+        ('Apfelschorle 0,5L', ReceiptLineKind.product, 158),
+        ('Pfand 0,25', ReceiptLineKind.deposit, 50),
+        ('Rispentomaten', ReceiptLineKind.product, 194),
+        ('Leergut', ReceiptLineKind.depositReturn, -75),
+        ('App Gutschein', ReceiptLineKind.discount, -200),
+        ('Butter 250g', ReceiptLineKind.product, 229),
+      ]);
+      expect(receipt.totalCents, 955);
+      expect(receipt.itemCountMatches, isTrue);
+      expect(receipt.isUncertain, isFalse);
+      expect(receipt.purchasedAt, DateTime(2026, 12, 18, 9, 14));
+    });
+  });
+
+  group('Edeka layout, unreadable line', () {
+    final receipt = _fixture('edeka_unsure');
+
+    test('reads euro signs before amounts', () {
+      expect(receipt.products.map((p) => (p.name, p.totalCents)), [
+        ('Spaghetti 500g', 129),
+        ('Tomaten passiert', 89),
+        ('Parmesan gerieben', 249),
+        ('Zucchini', 198),
+        ('Spülmittel', 145),
+      ]);
+      expect(receipt.totalCents, 1071);
+    });
+
+    test('is marked uncertain instead of failing', () {
+      expect(receipt.unparsedLines, ['Olivenöl nativ', '2,6I A']);
+      expect(receipt.sumMatchesTotal, isFalse);
+      expect(receipt.itemCountMatches, isFalse);
+      expect(receipt.isUncertain, isTrue);
+    });
+  });
+
   group('edge cases', () {
     test('empty text yields an empty receipt', () {
       final r = EbonReceiptParser.parse('');
@@ -172,6 +241,29 @@ BAR                     10,00
 RÜCKGELD                 7,71
 ''');
       expect(r.items.map((i) => i.name), ['BUTTER']);
+    });
+
+    test('a wrong item count alone makes the receipt uncertain', () {
+      final r = EbonReceiptParser.parse('''
+BUTTER                   2,29 A
+Posten: 2
+SUMME €                  2,29
+''');
+      expect(r.sumMatchesTotal, isTrue);
+      expect(r.itemCountMatches, isFalse);
+      expect(r.isUncertain, isTrue);
+    });
+
+    test('payment lines end the items when no total is recognised', () {
+      final r = EbonReceiptParser.parse('''
+BUTTER                   2,29 A
+Geg. BAR             €   5,00
+Rückgeld             €  -2,71
+A= 7,0%    2,14   0,15   2,29
+''');
+      expect(r.items.map((i) => i.name), ['BUTTER']);
+      expect(r.totalCents, isNull);
+      expect(r.isUncertain, isTrue);
     });
 
     test('a quantity line with a total and no name stays unparsed', () {

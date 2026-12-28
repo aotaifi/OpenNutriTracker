@@ -69,6 +69,9 @@ class ParsedReceipt extends Equatable {
 
   /// The printed grand total ("SUMME EUR 23,45") in cents, if found.
   final int? totalCents;
+
+  /// The printed number of item lines ("Posten: 10"), if found.
+  final int? printedItemCount;
   final List<ReceiptLineItem> items;
 
   /// Lines that looked like they belonged to the item block but could not
@@ -78,6 +81,7 @@ class ParsedReceipt extends Equatable {
   const ParsedReceipt({
     required this.purchasedAt,
     required this.totalCents,
+    required this.printedItemCount,
     required this.items,
     required this.unparsedLines,
   });
@@ -93,6 +97,31 @@ class ParsedReceipt extends Equatable {
   bool? get sumMatchesTotal =>
       totalCents == null ? null : itemsSumCents == totalCents;
 
+  /// Whether the printed item count matches the lines read. Null when no
+  /// count was printed. Whether the till counts a "2 x 0,99" line once or
+  /// twice is unverified, so either reading matches; discounts never count.
+  bool? get itemCountMatches {
+    if (printedItemCount == null) return null;
+    final counted = items.where((i) => i.kind != ReceiptLineKind.discount);
+    final pieces = counted.fold(
+      0,
+      (sum, i) =>
+          sum + (i.unit == ReceiptQuantityUnit.piece ? i.quantity.round() : 1),
+    );
+    return printedItemCount == counted.length || printedItemCount == pieces;
+  }
+
+  /// The receipt did not reconcile: no total was found, the lines do not
+  /// add up to it, or the printed item count differs. The import still
+  /// goes ahead, but the result should be treated as unsure.
+  bool get isUncertain => sumMatchesTotal != true || itemCountMatches == false;
+
   @override
-  List<Object?> get props => [purchasedAt, totalCents, items, unparsedLines];
+  List<Object?> get props => [
+    purchasedAt,
+    totalCents,
+    printedItemCount,
+    items,
+    unparsedLines,
+  ];
 }

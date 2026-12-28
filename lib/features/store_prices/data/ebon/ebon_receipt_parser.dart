@@ -4,7 +4,10 @@ import 'package:opennutritracker/features/store_prices/domain/entity/receipt_ent
 ///
 /// UNVERIFIED: no real Edeka eBon was available when this was written.
 /// The patterns follow the common German till-receipt layout (Edeka,
-/// REWE, Aldi and most independent shops print almost the same thing):
+/// REWE, Aldi and most independent shops print almost the same thing),
+/// checked against the text of real REWE eBon PDFs and features reported
+/// from Edeka receipts (`€` before amounts, a `Posten: 10` count,
+/// `Bar`/`Rückgeld` and `Geg. EC-Cash` lines after the total):
 ///
 /// ```text
 /// EDEKA Muster
@@ -18,7 +21,9 @@ import 'package:opennutritracker/features/store_prices/domain/entity/receipt_ent
 /// PFAND 0,25                    0,25 B
 /// RABATT 10%                   -0,13 A
 /// --------------------------------------
+/// Posten: 5
 /// SUMME EUR                     5,03
+/// Geg. BAR                 €   10,00
 /// 12.12.2026 18:31  Bon 1234
 /// ```
 ///
@@ -28,15 +33,19 @@ abstract final class EbonFormat {
   /// A money amount as printed: "1,29", "-0,50", "0,50-", "1.234,56".
   static const amount = r'-?\d{1,4}(?:\.\d{3})?,\d{2}-?';
 
-  /// Optional currency word and tax-class letter after an amount.
-  static const _tail = r'\s*(?:EUR|€)?\s*(?:[A-Z]{1,2}|\*)?\s*';
+  /// Optional currency before an amount ("€ 1,99", "EUR 1,99").
+  static const _currency = r'(?:(?:EUR|€)\s*)?';
+
+  /// Optional currency, tax-class letter and no-discount star after an
+  /// amount ("1,29 A", "0,30 A *").
+  static const _tail = r'\s*(?:EUR|€)?\s*(?:[A-Z]{1,2})?\s*\*?\s*';
 
   /// "NAME   1,29 A". The name is lazy so a price inside it ("PFAND 0,25")
   /// stays part of the name; only the last amount on the line is the price.
-  static final itemLine = RegExp('^(.*?\\S)\\s+($amount)$_tail\$');
+  static final itemLine = RegExp('^(.*?\\S)\\s+$_currency($amount)$_tail\$');
 
   /// A line holding only a price, for names printed on their own line.
-  static final priceOnlyLine = RegExp('^($amount)$_tail\$');
+  static final priceOnlyLine = RegExp('^$_currency($amount)$_tail\$');
 
   /// "2 x 0,99", "2 Stk x 0,99 EUR", "3 X à 1,49   4,47 A".
   static final quantityLine = RegExp(
@@ -56,6 +65,21 @@ abstract final class EbonFormat {
   /// The grand-total line; it also ends the item block.
   static final totalLine = RegExp(
     '^(?:SUMME|ZU ZAHLEN|GESAMTBETRAG|GESAMT|TOTAL)\\b.*?($amount)?\\s*\$',
+    caseSensitive: false,
+  );
+
+  /// "Posten: 10", the printed number of item lines, just above the total.
+  static final itemCountLine = RegExp(
+    r'^Posten:?\s*(\d{1,3})$',
+    caseSensitive: false,
+  );
+
+  /// Payment, change and tax-table lines. They follow the total, so they
+  /// only matter when the total line was not recognised: they still end
+  /// the item block, so "Bar € 10,00" never becomes a product.
+  static final paymentOrTaxLine = RegExp(
+    r'^(?:Geg(?:\.|eben)|Bar\b|R(?:ü|ue)ckgeld|Zur(?:ü|ue)ck|EC-?Cash|'
+    r'Girocard|Kartenzahlung|MwSt|Steuer\b|Netto\b|Brutto\b|[A-D]\s*=\s*\d)',
     caseSensitive: false,
   );
 
@@ -100,6 +124,7 @@ abstract final class EbonReceiptParser {
     final items = <ReceiptLineItem>[];
     final unparsed = <String>[];
     int? total;
+    int? itemCount;
     String? pendingName;
     _Modifier? pendingModifier;
     // Whether the last item already carries a quantity/weight line.
@@ -131,7 +156,13 @@ abstract final class EbonReceiptParser {
         if (amount != null) total = _cents(amount);
         break;
       }
+      if (EbonFormat.paymentOrTaxLine.hasMatch(line)) break;
       if (EbonFormat.ignoredLine.hasMatch(line)) continue;
+      final count = EbonFormat.itemCountLine.firstMatch(line);
+      if (count != null) {
+        itemCount = int.parse(count.group(1)!);
+        continue;
+      }
 
       final mod = _Modifier.tryParse(line);
       if (mod != null) {
@@ -189,6 +220,7 @@ abstract final class EbonReceiptParser {
     return ParsedReceipt(
       purchasedAt: _findDate(lines),
       totalCents: total,
+      printedItemCount: itemCount,
       items: items,
       unparsedLines: unparsed,
     );
