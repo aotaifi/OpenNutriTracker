@@ -13,4 +13,12 @@ class SearchStoreProductsUseCase {
   /// Throws a `StorePriceException` when the store cannot be searched.
   Future<List<StoreProductEntity>> search(StoreEntity store, String query) =>
       _repository.search(store, query);
+
+  bool supportsBarcode(StoreEntity store) => _repository.supportsBarcode(store);
+
+  /// Throws a `StorePriceException` when the lookup fails.
+  Future<List<StoreProductEntity>> lookupBarcode(
+    StoreEntity store,
+    String barcode,
+  ) => _repository.lookupBarcode(store, barcode);
 }

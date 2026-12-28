@@ -81,6 +81,9 @@ import 'package:opennutritracker/core/utils/env.dart';
 import 'package:opennutritracker/features/store_prices/data/data_source/aldi_sued_price_provider.dart';
 import 'package:opennutritracker/features/store_prices/data/data_source/cooked_recipe_log_data_source.dart';
 import 'package:opennutritracker/features/store_prices/data/data_source/edeka_price_provider.dart';
+import 'package:opennutritracker/features/store_prices/data/data_source/open_prices_data_source.dart';
+import 'package:opennutritracker/features/store_prices/data/ebon/pdf_text_extractor.dart';
+import 'package:opennutritracker/features/store_prices/domain/usecase/import_ebon_receipt_usecase.dart';
 import 'package:opennutritracker/features/store_prices/data/data_source/store_price_cache_data_source.dart';
 import 'package:opennutritracker/features/store_prices/data/repository/store_price_repository.dart';
 import 'package:opennutritracker/features/store_prices/domain/usecase/build_shopping_list_usecase.dart';
@@ -662,8 +665,14 @@ Future<void> initLocator() async {
   locator.registerLazySingleton(
     () => StorePriceRepository([
       AldiSuedPriceProvider(locator<http.Client>()),
-      const EdekaPriceProvider(),
+      EdekaPriceProvider(
+        locator(),
+        OpenPricesDataSource(locator<http.Client>()),
+      ),
     ], locator()),
+  );
+  locator.registerLazySingleton(
+    () => ImportEbonReceiptUseCase(const PdfrxTextExtractor(), locator()),
   );
   locator.registerLazySingleton(() => SearchStoreProductsUseCase(locator()));
   locator.registerLazySingleton(() => GetRecipePriceQuotesUseCase(locator()));
@@ -679,7 +688,9 @@ Future<void> initLocator() async {
   locator.registerFactory(
     () => RecipePriceCubit(locator(), locator(), locator(), locator()),
   );
-  locator.registerFactory(() => StoreProductSearchCubit(locator()));
+  locator.registerFactory(
+    () => StoreProductSearchCubit(locator(), importEbon: locator()),
+  );
   locator.registerFactory(
     () => ShoppingListCubit(locator(), locator(), locator()),
   );

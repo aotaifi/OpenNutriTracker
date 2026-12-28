@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:opennutritracker/features/store_prices/data/data_source/aldi_sued_price_provider.dart';
-import 'package:opennutritracker/features/store_prices/data/data_source/edeka_price_provider.dart';
 import 'package:opennutritracker/features/store_prices/domain/entity/package_size.dart';
 import 'package:opennutritracker/features/store_prices/domain/entity/store_product_entity.dart';
 import 'package:opennutritracker/features/store_prices/domain/store_price_provider.dart';
@@ -291,14 +290,5 @@ void main() {
         throwsA(isA<StorePriceNetworkException>()),
       );
     });
-  });
-
-  test('Edeka is a not-supported stub', () async {
-    const edeka = EdekaPriceProvider();
-    expect(edeka.isSupported, isFalse);
-    expect(
-      () => edeka.search('milch'),
-      throwsA(isA<StorePriceNotSupportedException>()),
-    );
   });
 }

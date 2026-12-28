@@ -102,6 +102,12 @@ dependencies:
   # (Android SpeechRecognizer / iOS SFSpeech); no audio is sent by the app.
   speech_to_text: ^7.5.0
 
+  # Reads the text of Edeka eBon PDFs (receipt import). PDFium-based, MIT
+  # (PDFium itself BSD-3/Apache-2.0). Newer majors need Flutter >= 3.47.
+  # Keep `image` at <= 4.10 in the lock: image 4.11 calls an archive API
+  # newer than the pinned archive 4.2.0.
+  pdfrx: ^2.4.8
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

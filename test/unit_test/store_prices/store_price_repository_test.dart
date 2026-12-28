@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
-import 'package:opennutritracker/features/store_prices/data/data_source/edeka_price_provider.dart';
 import 'package:opennutritracker/features/store_prices/data/data_source/store_price_cache_data_source.dart';
 import 'package:opennutritracker/features/store_prices/data/dbo/store_product_dbo.dart';
 import 'package:opennutritracker/features/store_prices/data/repository/store_price_repository.dart';
@@ -37,6 +36,23 @@ class _FakeProvider implements StorePriceProvider {
   }
 }
 
+/// A store without a working provider.
+class _UnsupportedProvider implements StorePriceProvider {
+  @override
+  StoreEntity get store => StoreEntity.edeka;
+
+  @override
+  bool get isSupported => false;
+
+  @override
+  Future<StoreProductEntity?> fetchById(String productId) =>
+      Future.error(const StorePriceNotSupportedException(StoreEntity.edeka));
+
+  @override
+  Future<List<StoreProductEntity>> search(String query, {int limit = 24}) =>
+      Future.error(const StorePriceNotSupportedException(StoreEntity.edeka));
+}
+
 void main() {
   late Box<StoreProductDBO> box;
   late _FakeProvider provider;
@@ -55,7 +71,7 @@ void main() {
     provider = _FakeProvider();
     repository = StorePriceRepository([
       provider,
-      const EdekaPriceProvider(),
+      _UnsupportedProvider(),
     ], StorePriceCacheDataSource(box));
   });
 
@@ -120,12 +136,15 @@ void main() {
     expect(repository.cachedQuote(StoreEntity.aldiSued, 'glass').product, p);
   });
 
-  test('Edeka refresh fails softly with the not-supported error', () async {
-    expect(repository.isSupported(StoreEntity.edeka), isFalse);
-    final quote = await repository.refresh(StoreEntity.edeka, 'x');
-    expect(quote.refreshFailed, isTrue);
-    expect(quote.product, isNull);
-  });
+  test(
+    'an unsupported store refreshes softly with the not-supported error',
+    () async {
+      expect(repository.isSupported(StoreEntity.edeka), isFalse);
+      final quote = await repository.refresh(StoreEntity.edeka, 'x');
+      expect(quote.refreshFailed, isTrue);
+      expect(quote.product, isNull);
+    },
+  );
 
   test('an unregistered store is not supported', () async {
     expect(repository.stores, [StoreEntity.aldiSued, StoreEntity.edeka]);

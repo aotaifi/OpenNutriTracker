@@ -1,5 +1,6 @@
 import 'package:logging/logging.dart';
 import 'package:opennutritracker/features/store_prices/data/data_source/store_price_cache_data_source.dart';
+import 'package:opennutritracker/features/store_prices/domain/barcode_price_lookup.dart';
 import 'package:opennutritracker/features/store_prices/domain/entity/store_price_quote.dart';
 import 'package:opennutritracker/features/store_prices/domain/entity/store_product_entity.dart';
 import 'package:opennutritracker/features/store_prices/domain/store_price_provider.dart';
@@ -43,6 +44,29 @@ class StorePriceRepository {
       StorePriceQuote(product: _cache.get(store, productId));
 
   Future<void> cache(StoreProductEntity product) => _cache.put(product);
+
+  /// Every product of [store] the app has a price on record for.
+  List<StoreProductEntity> knownProducts(StoreEntity store) =>
+      _cache.allFor(store);
+
+  /// Whether [store]'s provider can look prices up by barcode.
+  bool supportsBarcode(StoreEntity store) =>
+      _providers[store] is BarcodePriceLookup && isSupported(store);
+
+  /// Prices for [barcode] at [store], cached like search results. Empty
+  /// when the store has no barcode lookup.
+  Future<List<StoreProductEntity>> lookupBarcode(
+    StoreEntity store,
+    String barcode,
+  ) async {
+    final provider = _providers[store];
+    if (provider is! BarcodePriceLookup) return const [];
+    final results = await (provider as BarcodePriceLookup).lookupBarcode(
+      barcode,
+    );
+    await _cache.putAll(results);
+    return results;
+  }
 
   /// Re-reads the product from the store. On failure the last known
   /// product is returned with [StorePriceQuote.refreshFailed] set, so the

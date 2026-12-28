@@ -1,15 +1,23 @@
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/features/store_prices/domain/entity/store_product_entity.dart';
+import 'package:opennutritracker/features/store_prices/domain/usecase/import_ebon_receipt_usecase.dart';
 import 'package:opennutritracker/features/store_prices/presentation/bloc/store_product_search_cubit.dart';
 import 'package:opennutritracker/features/store_prices/presentation/widgets/price_format.dart';
+import 'package:opennutritracker/features/store_prices/presentation/widgets/store_product_source.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 
 class StoreProductSearchArguments {
   final String initialQuery;
-  const StoreProductSearchArguments({required this.initialQuery});
+
+  /// Barcode of the food being linked, for barcode price lookups.
+  final String? barcode;
+  const StoreProductSearchArguments({required this.initialQuery, this.barcode});
 }
 
 /// Searches a store's assortment and pops with the picked
@@ -39,6 +47,7 @@ class _StoreProductSearchScreenState extends State<StoreProductSearchScreen> {
     if (_initialized) return;
     _initialized = true;
     final args = ModalRoute.of(context)?.settings.arguments;
+    if (args is StoreProductSearchArguments) _cubit.barcode = args.barcode;
     if (args is StoreProductSearchArguments &&
         args.initialQuery.trim().isNotEmpty) {
       _controller.text = args.initialQuery.trim();
@@ -104,6 +113,26 @@ class _StoreProductSearchScreenState extends State<StoreProductSearchScreen> {
                   ),
                 ),
               ),
+              if (_cubit.canImportReceipt(state.store))
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    Dimens.spacing16,
+                    0,
+                    Dimens.spacing16,
+                    Dimens.spacing8,
+                  ),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Semantics(
+                      identifier: 'store-search-import-ebon',
+                      child: OutlinedButton.icon(
+                        icon: const Icon(Icons.receipt_long_outlined),
+                        label: Text(s.storeImportEbonButton),
+                        onPressed: _importing ? null : _onImportEbon,
+                      ),
+                    ),
+                  ),
+                ),
               Expanded(child: _buildBody(context, state)),
             ],
           );
@@ -112,11 +141,53 @@ class _StoreProductSearchScreenState extends State<StoreProductSearchScreen> {
     );
   }
 
+  bool _importing = false;
+
+  Future<void> _onImportEbon() async {
+    final s = S.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final picked = await FilePicker.pickFile(
+      type: FileType.custom,
+      allowedExtensions: ['pdf'],
+    );
+    final path = picked?.path;
+    if (path == null || !mounted) return;
+    setState(() => _importing = true);
+    String message;
+    try {
+      final bytes = await File(path).readAsBytes();
+      final result = await _cubit.importEbon(bytes);
+      if (!mounted) return;
+      final date = result.receipt.purchasedAt;
+      message = [
+        s.storeImportEbonDone(
+          result.imported.length,
+          PriceFormat.date(context, date ?? DateTime.now()),
+        ),
+        if (result.dateMissing) s.storeImportEbonDateMissing,
+        if (result.receipt.sumMatchesTotal == false)
+          s.storeImportEbonSumMismatch,
+      ].join('\n');
+    } on EbonImportException catch (e) {
+      message = e.reason == EbonImportFailure.noItems
+          ? s.storeImportEbonNoItems
+          : s.storeImportEbonUnreadable;
+    } on FileSystemException {
+      message = s.storeImportEbonUnreadable;
+    } finally {
+      if (mounted) setState(() => _importing = false);
+    }
+    messenger.showSnackBar(SnackBar(content: Text(message)));
+  }
+
   Widget _buildBody(BuildContext context, StoreProductSearchState state) {
     final s = S.of(context);
     final store = PriceFormat.storeName(context, state.store);
     switch (state.status) {
       case StoreSearchStatus.idle:
+        if (_cubit.canImportReceipt(state.store)) {
+          return _message(context, s.storeEdekaSearchHint);
+        }
         return const SizedBox.shrink();
       case StoreSearchStatus.loading:
         return const Center(child: CircularProgressIndicator());
@@ -161,12 +232,14 @@ class _ResultTile extends StatelessWidget {
       if (product.comparisonPriceText != null) product.comparisonPriceText!,
     ].join(' · ');
     final warning = PriceFormat.availabilityWarning(context, product);
+    final source = storeProductSourceLine(context, product);
     return ListTile(
       title: Text(product.name, maxLines: 2, overflow: TextOverflow.ellipsis),
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (details.isNotEmpty) Text(details),
+          if (source != null) Text(source),
           if (warning != null)
             Text(warning, style: TextStyle(color: theme.colorScheme.error)),
         ],

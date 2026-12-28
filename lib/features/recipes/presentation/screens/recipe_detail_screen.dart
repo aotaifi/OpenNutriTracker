@@ -14,6 +14,8 @@ import 'package:opennutritracker/features/recipes/presentation/bloc/recipe_detai
 import 'package:opennutritracker/features/recipes/presentation/screens/recipe_builder_screen.dart';
 import 'package:opennutritracker/features/recipes/presentation/widgets/ingredient_list_item.dart';
 import 'package:opennutritracker/features/recipes/presentation/widgets/recipe_nutrition_summary.dart';
+import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
+import 'package:opennutritracker/features/store_prices/domain/barcode_price_lookup.dart';
 import 'package:opennutritracker/features/store_prices/domain/entity/store_product_entity.dart';
 import 'package:opennutritracker/features/store_prices/presentation/bloc/recipe_price_cubit.dart';
 import 'package:opennutritracker/features/store_prices/presentation/screens/shopping_list_screen.dart';
@@ -307,6 +309,10 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
         NavigationOptions.storeProductSearchRoute,
         arguments: StoreProductSearchArguments(
           initialQuery: ingredient.snapshotMeal.name ?? '',
+          barcode: ingredient.snapshotMeal.source == MealSourceEntity.off &&
+                  isBarcode(ingredient.snapshotMeal.code)
+              ? ingredient.snapshotMeal.code!.trim()
+              : null,
         ),
       );
       if (result is! StoreProductEntity) return;

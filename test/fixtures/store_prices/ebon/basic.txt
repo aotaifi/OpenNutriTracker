@@ -1,0 +1,18 @@
+EDEKA Muster
+Musterstraße 1
+80331 München
+Tel. 089 1234567
+                                EUR
+BIO HAFERFLOCKEN              1,29 A
+H-MILCH 3,5% 1L               1,19 A
+2 x 0,99
+GURKEN                        1,98 A
+BANANEN
+0,512 kg x 2,99 EUR/kg        1,53 A
+--------------------------------------
+SUMME EUR                     5,99
+Geg. EC-Cash EUR              5,99
+Steuer   %    Netto   Steuer  Brutto
+A=  7,0%      5,60     0,39    5,99
+12.12.2026 18:31  Bon-Nr. 1234  Kasse 2
+Vielen Dank für Ihren Einkauf!

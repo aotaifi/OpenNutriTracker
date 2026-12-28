@@ -11,6 +11,12 @@ class StorePriceCacheDataSource {
   StoreProductEntity? get(StoreEntity store, String productId) =>
       _box.get(StoreProductEntity.keyFor(store, productId))?.toEntity();
 
+  /// Every cached product of [store] (e.g. Edeka prices from receipts).
+  List<StoreProductEntity> allFor(StoreEntity store) => [
+    for (final dbo in _box.values)
+      if (dbo.store == store.name) ?dbo.toEntity(),
+  ];
+
   Future<void> put(StoreProductEntity product) =>
       _box.put(product.key, StoreProductDBO.fromEntity(product));
 

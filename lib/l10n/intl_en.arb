@@ -1626,5 +1626,17 @@
   "cookedTodaySaved": "Saved {portions} portions for {price}",
   "@cookedTodaySaved": {"placeholders": {"portions": {"type": "int"}, "price": {"type": "String"}}},
   "cookedTodaySavedNoPrice": "Saved {portions} portions",
-  "@cookedTodaySavedNoPrice": {"placeholders": {"portions": {"type": "int"}}}
+  "@cookedTodaySavedNoPrice": {"placeholders": {"portions": {"type": "int"}}},
+  "storeImportEbonButton": "Import Edeka receipt (PDF)",
+  "storeImportEbonDone": "Imported {count} prices from the receipt of {date}",
+  "@storeImportEbonDone": {"placeholders": {"count": {"type": "int"}, "date": {"type": "String"}}},
+  "storeImportEbonDateMissing": "No date found on the receipt, so today's date was used.",
+  "storeImportEbonSumMismatch": "Some receipt lines may not have been read.",
+  "storeImportEbonUnreadable": "This PDF could not be read. Is it the eBon from the Edeka app?",
+  "storeImportEbonNoItems": "No products were found on this receipt.",
+  "storeEdekaSearchHint": "Searches products from your imported Edeka receipts and, for scanned foods, Open Prices.",
+  "storePriceSourceEbon": "From receipt · {date}",
+  "@storePriceSourceEbon": {"placeholders": {"date": {"type": "String"}}},
+  "storePriceSourceOpenPrices": "Open Prices · {date}",
+  "@storePriceSourceOpenPrices": {"placeholders": {"date": {"type": "String"}}}
 }
