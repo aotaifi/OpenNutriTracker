@@ -44,6 +44,8 @@ import 'package:opennutritracker/features/recipes/presentation/screens/import_re
 import 'package:opennutritracker/features/recipes/presentation/screens/recipe_builder_screen.dart';
 import 'package:opennutritracker/features/recipes/presentation/screens/recipe_detail_screen.dart';
 import 'package:opennutritracker/features/recipes/presentation/screens/recipes_page.dart';
+import 'package:opennutritracker/features/store_prices/presentation/screens/shopping_list_screen.dart';
+import 'package:opennutritracker/features/store_prices/presentation/screens/store_product_search_screen.dart';
 import 'package:opennutritracker/features/home/presentation/screens/import_activity_scanner_screen.dart';
 import 'package:opennutritracker/features/home/presentation/screens/import_meal_scanner_screen.dart';
 import 'package:opennutritracker/features/scanner/scanner_screen.dart';
@@ -414,6 +416,10 @@ class _OpenNutriTrackerAppState extends State<OpenNutriTrackerApp>
             const RecipeDetailScreen(),
         NavigationOptions.importRecipeScannerRoute: (context) =>
             const ImportRecipeScannerScreen(),
+        NavigationOptions.storeProductSearchRoute: (context) =>
+            const StoreProductSearchScreen(),
+        NavigationOptions.shoppingListRoute: (context) =>
+            const ShoppingListScreen(),
         NavigationOptions.weightHistoryRoute: (context) =>
             const WeightHistoryScreen(),
         NavigationOptions.fastingRoute: (context) => const FastingScreen(),

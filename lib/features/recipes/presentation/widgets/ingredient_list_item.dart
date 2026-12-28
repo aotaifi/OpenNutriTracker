@@ -10,11 +10,15 @@ class IngredientListItem extends StatelessWidget {
   final VoidCallback? onEdit;
   final VoidCallback? onRemove;
 
+  /// Optional third line with the store price of this ingredient.
+  final String? priceLine;
+
   const IngredientListItem({
     super.key,
     required this.ingredient,
     this.onEdit,
     this.onRemove,
+    this.priceLine,
   });
 
   @override
@@ -71,6 +75,13 @@ class IngredientListItem extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: textTheme.bodySmall?.copyWith(color: palette.textMuted),
                     ),
+                    if (priceLine != null)
+                      Text(
+                        priceLine!,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.bodySmall?.copyWith(color: accent),
+                      ),
                   ],
                 ),
               ),

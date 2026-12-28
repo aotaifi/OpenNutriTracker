@@ -21,13 +21,15 @@ class RecipeIngredientDBOAdapter extends TypeAdapter<RecipeIngredientDBO> {
       amount: (fields[1] as num).toDouble(),
       unit: fields[2] as String,
       convertedAmountG: (fields[3] as num).toDouble(),
+      linkedStore: fields[4] as String?,
+      linkedProductId: fields[5] as String?,
     );
   }
 
   @override
   void write(BinaryWriter writer, RecipeIngredientDBO obj) {
     writer
-      ..writeByte(4)
+      ..writeByte(6)
       ..writeByte(0)
       ..write(obj.snapshotMeal)
       ..writeByte(1)
@@ -35,7 +37,11 @@ class RecipeIngredientDBOAdapter extends TypeAdapter<RecipeIngredientDBO> {
       ..writeByte(2)
       ..write(obj.unit)
       ..writeByte(3)
-      ..write(obj.convertedAmountG);
+      ..write(obj.convertedAmountG)
+      ..writeByte(4)
+      ..write(obj.linkedStore)
+      ..writeByte(5)
+      ..write(obj.linkedProductId);
   }
 
   @override
@@ -61,6 +67,8 @@ RecipeIngredientDBO _$RecipeIngredientDBOFromJson(Map<String, dynamic> json) =>
       amount: (json['amount'] as num).toDouble(),
       unit: json['unit'] as String,
       convertedAmountG: (json['convertedAmountG'] as num).toDouble(),
+      linkedStore: json['linkedStore'] as String?,
+      linkedProductId: json['linkedProductId'] as String?,
     );
 
 Map<String, dynamic> _$RecipeIngredientDBOToJson(
@@ -70,4 +78,6 @@ Map<String, dynamic> _$RecipeIngredientDBOToJson(
   'amount': instance.amount,
   'unit': instance.unit,
   'convertedAmountG': instance.convertedAmountG,
+  'linkedStore': instance.linkedStore,
+  'linkedProductId': instance.linkedProductId,
 };

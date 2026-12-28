@@ -21,11 +21,22 @@ class RecipeIngredientDBO extends HiveObject {
   @HiveField(3)
   final double convertedAmountG;
 
+  // Optional link to a store product (price source). Both null on records
+  // saved before store prices existed. The store is stored by
+  // `StoreEntity.name`, the id is the store's own product id.
+  @HiveField(4)
+  final String? linkedStore;
+
+  @HiveField(5)
+  final String? linkedProductId;
+
   RecipeIngredientDBO({
     required this.snapshotMeal,
     required this.amount,
     required this.unit,
     required this.convertedAmountG,
+    this.linkedStore,
+    this.linkedProductId,
   });
 
   factory RecipeIngredientDBO.fromJson(Map<String, dynamic> json) =>

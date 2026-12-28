@@ -14,6 +14,12 @@ import 'package:opennutritracker/features/recipes/presentation/bloc/recipe_detai
 import 'package:opennutritracker/features/recipes/presentation/screens/recipe_builder_screen.dart';
 import 'package:opennutritracker/features/recipes/presentation/widgets/ingredient_list_item.dart';
 import 'package:opennutritracker/features/recipes/presentation/widgets/recipe_nutrition_summary.dart';
+import 'package:opennutritracker/features/store_prices/domain/entity/store_product_entity.dart';
+import 'package:opennutritracker/features/store_prices/presentation/bloc/recipe_price_cubit.dart';
+import 'package:opennutritracker/features/store_prices/presentation/screens/shopping_list_screen.dart';
+import 'package:opennutritracker/features/store_prices/presentation/screens/store_product_search_screen.dart';
+import 'package:opennutritracker/features/store_prices/presentation/widgets/price_format.dart';
+import 'package:opennutritracker/features/store_prices/presentation/widgets/recipe_price_section.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 
 class RecipeDetailArguments {
@@ -22,6 +28,8 @@ class RecipeDetailArguments {
 }
 
 enum _RecipeMenuAction { duplicate, delete }
+
+enum _IngredientLinkAction { link, unlink }
 
 class RecipeDetailScreen extends StatefulWidget {
   const RecipeDetailScreen({super.key});
@@ -32,12 +40,20 @@ class RecipeDetailScreen extends StatefulWidget {
 
 class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
   late RecipeDetailBloc _bloc;
+  late final RecipePriceCubit _priceCubit;
   bool _initialized = false;
 
   @override
   void initState() {
     super.initState();
     _bloc = locator<RecipeDetailBloc>();
+    _priceCubit = locator<RecipePriceCubit>();
+  }
+
+  @override
+  void dispose() {
+    _priceCubit.close();
+    super.dispose();
   }
 
   @override
@@ -58,6 +74,8 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
       listener: (context, state) {
         if (state is RecipeDetailDeleted || state is RecipeDetailMissing) {
           Navigator.of(context).pop();
+        } else if (state is RecipeDetailLoaded) {
+          _priceCubit.load(state.recipe);
         }
       },
       builder: (context, state) {
@@ -147,16 +165,83 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
             nutrimentsPer100: recipe.aggregatedNutrimentsPer100,
             totalWeightG: recipe.totalWeightG,
           ),
+          const SizedBox(height: Dimens.spacing16),
+          BlocBuilder<RecipePriceCubit, RecipePriceState>(
+            bloc: _priceCubit,
+            builder: (context, priceState) => RecipePriceSection(
+              state: priceState,
+              onRefresh: _priceCubit.refresh,
+            ),
+          ),
           const SizedBox(height: Dimens.spacing24),
           Text(
             S.of(context).recipeIngredientsLabel,
             style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: Dimens.spacing8),
-          ...recipe.ingredients.map(
-            (i) => IngredientListItem(ingredient: i),
+          BlocBuilder<RecipePriceCubit, RecipePriceState>(
+            bloc: _priceCubit,
+            builder: (context, priceState) {
+              final lines = priceState.cost?.lines;
+              return Column(
+                children: [
+                  for (final (index, ingredient) in recipe.ingredients.indexed)
+                    Semantics(
+                      identifier: 'recipe-ingredient-store-link',
+                      child: IngredientListItem(
+                        ingredient: ingredient,
+                        priceLine:
+                            lines != null &&
+                                index < lines.length &&
+                                lines[index].ingredient == ingredient
+                            ? ingredientPriceLine(context, lines[index])
+                            : null,
+                        onEdit: () =>
+                            _onIngredientTapped(context, recipe, index),
+                      ),
+                    ),
+                ],
+              );
+            },
           ),
           const SizedBox(height: Dimens.spacing24),
+          Row(
+            children: [
+              Expanded(
+                child: Semantics(
+                  identifier: 'recipe-shopping-list',
+                  child: OutlinedButton.icon(
+                    onPressed: () => Navigator.of(context).pushNamed(
+                      NavigationOptions.shoppingListRoute,
+                      arguments: ShoppingListArguments(recipeIds: [recipe.id]),
+                    ),
+                    icon: const Icon(Icons.shopping_cart_outlined),
+                    label: Text(
+                      S.of(context).shoppingListTitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: Dimens.spacing12),
+              Expanded(
+                child: Semantics(
+                  identifier: 'recipe-cooked-today',
+                  child: OutlinedButton.icon(
+                    onPressed: () => _onCookedPressed(context, recipe),
+                    icon: const Icon(Icons.soup_kitchen_outlined),
+                    label: Text(
+                      S.of(context).cookedTodayLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: Dimens.spacing12),
           SizedBox(
             width: double.infinity,
             child: FilledButton.icon(
@@ -171,6 +256,90 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
           ),
           const SizedBox(height: Dimens.spacing32),
         ],
+      ),
+    );
+  }
+
+  Future<void> _onIngredientTapped(
+    BuildContext context,
+    RecipeEntity recipe,
+    int index,
+  ) async {
+    final ingredient = recipe.ingredients[index];
+    final s = S.of(context);
+    var action = _IngredientLinkAction.link;
+    if (ingredient.storeLink != null) {
+      final picked = await showModalBottomSheet<_IngredientLinkAction>(
+        context: context,
+        builder: (ctx) => SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Semantics(
+                identifier: 'ingredient-store-link-change',
+                child: ListTile(
+                  leading: const Icon(Icons.storefront_outlined),
+                  title: Text(s.storeChangeProductLabel),
+                  onTap: () =>
+                      Navigator.of(ctx).pop(_IngredientLinkAction.link),
+                ),
+              ),
+              Semantics(
+                identifier: 'ingredient-store-link-remove',
+                child: ListTile(
+                  leading: const Icon(Icons.link_off_rounded),
+                  title: Text(s.storeUnlinkProductLabel),
+                  onTap: () =>
+                      Navigator.of(ctx).pop(_IngredientLinkAction.unlink),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (picked == null) return;
+      action = picked;
+    }
+    if (!context.mounted) return;
+    StoreProductEntity? product;
+    if (action == _IngredientLinkAction.link) {
+      final result = await Navigator.of(context).pushNamed(
+        NavigationOptions.storeProductSearchRoute,
+        arguments: StoreProductSearchArguments(
+          initialQuery: ingredient.snapshotMeal.name ?? '',
+        ),
+      );
+      if (result is! StoreProductEntity) return;
+      product = result;
+    }
+    await _priceCubit.linkProduct(index, product);
+    if (mounted) _bloc.add(LoadRecipeEvent(recipe.id));
+  }
+
+  Future<void> _onCookedPressed(
+    BuildContext context,
+    RecipeEntity recipe,
+  ) async {
+    final s = S.of(context);
+    final portions = await showDialog<int>(
+      context: context,
+      builder: (ctx) => _PortionsDialog(
+        initial: recipe.servingsCount != null && recipe.servingsCount! > 0
+            ? recipe.servingsCount!
+            : 1,
+      ),
+    );
+    if (portions == null || portions <= 0) return;
+    final entry = await _priceCubit.logCooked(portions);
+    if (entry == null || !context.mounted) return;
+    final total = entry.totalCostCents;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          total == null
+              ? s.cookedTodaySavedNoPrice(portions)
+              : s.cookedTodaySaved(portions, PriceFormat.cents(context, total)),
+        ),
       ),
     );
   }
@@ -304,6 +473,65 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
           ),
         );
       },
+    );
+  }
+}
+
+class _PortionsDialog extends StatefulWidget {
+  final int initial;
+
+  const _PortionsDialog({required this.initial});
+
+  @override
+  State<_PortionsDialog> createState() => _PortionsDialogState();
+}
+
+class _PortionsDialogState extends State<_PortionsDialog> {
+  late int _portions = widget.initial;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    return AlertDialog(
+      title: Text(s.cookedTodayPortionsTitle),
+      content: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Semantics(
+            identifier: 'cooked-portions-decrease',
+            child: IconButton(
+              icon: const Icon(Icons.remove_circle_outline_rounded),
+              onPressed: _portions > 1
+                  ? () => setState(() => _portions--)
+                  : null,
+            ),
+          ),
+          Semantics(
+            label: s.cookedTodayPortionsLabel,
+            child: Text(
+              '$_portions',
+              style: Theme.of(context).textTheme.headlineSmall,
+            ),
+          ),
+          Semantics(
+            identifier: 'cooked-portions-increase',
+            child: IconButton(
+              icon: const Icon(Icons.add_circle_outline_rounded),
+              onPressed: () => setState(() => _portions++),
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(s.dialogCancelLabel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(_portions),
+          child: Text(s.buttonSaveLabel),
+        ),
+      ],
     );
   }
 }

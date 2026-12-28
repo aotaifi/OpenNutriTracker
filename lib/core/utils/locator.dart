@@ -78,6 +78,20 @@ import 'package:opennutritracker/core/utils/config_initializer.dart';
 import 'package:opennutritracker/core/utils/off_micronutrient_repair.dart';
 import 'package:opennutritracker/core/utils/tracked_day_reconciler.dart';
 import 'package:opennutritracker/core/utils/env.dart';
+import 'package:opennutritracker/features/store_prices/data/data_source/aldi_sued_price_provider.dart';
+import 'package:opennutritracker/features/store_prices/data/data_source/cooked_recipe_log_data_source.dart';
+import 'package:opennutritracker/features/store_prices/data/data_source/edeka_price_provider.dart';
+import 'package:opennutritracker/features/store_prices/data/data_source/store_price_cache_data_source.dart';
+import 'package:opennutritracker/features/store_prices/data/repository/store_price_repository.dart';
+import 'package:opennutritracker/features/store_prices/domain/usecase/build_shopping_list_usecase.dart';
+import 'package:opennutritracker/features/store_prices/domain/usecase/compute_recipe_cost_usecase.dart';
+import 'package:opennutritracker/features/store_prices/domain/usecase/get_recipe_price_quotes_usecase.dart';
+import 'package:opennutritracker/features/store_prices/domain/usecase/link_ingredient_product_usecase.dart';
+import 'package:opennutritracker/features/store_prices/domain/usecase/log_cooked_recipe_usecase.dart';
+import 'package:opennutritracker/features/store_prices/domain/usecase/search_store_products_usecase.dart';
+import 'package:opennutritracker/features/store_prices/presentation/bloc/recipe_price_cubit.dart';
+import 'package:opennutritracker/features/store_prices/presentation/bloc/shopping_list_cubit.dart';
+import 'package:opennutritracker/features/store_prices/presentation/bloc/store_product_search_cubit.dart';
 import 'package:http/http.dart' as http;
 import 'package:opennutritracker/core/utils/ai_credential_storage.dart';
 import 'package:opennutritracker/features/add_meal/data/meal_items_api_factory.dart';
@@ -636,6 +650,38 @@ Future<void> initLocator() async {
   );
   locator.registerLazySingleton(
     () => MergeCustomMealsUseCase(locator(), locator(), locator(), locator()),
+  );
+
+  // Store prices (recipe cost, shopping list)
+  locator.registerLazySingleton(
+    () => StorePriceCacheDataSource(hiveDBProvider.storePriceBox),
+  );
+  locator.registerLazySingleton(
+    () => CookedRecipeLogDataSource(hiveDBProvider.cookedRecipeLogBox),
+  );
+  locator.registerLazySingleton(
+    () => StorePriceRepository([
+      AldiSuedPriceProvider(locator<http.Client>()),
+      const EdekaPriceProvider(),
+    ], locator()),
+  );
+  locator.registerLazySingleton(() => SearchStoreProductsUseCase(locator()));
+  locator.registerLazySingleton(() => GetRecipePriceQuotesUseCase(locator()));
+  locator.registerLazySingleton(
+    () => LinkIngredientProductUseCase(locator(), locator()),
+  );
+  locator.registerLazySingleton(
+    () =>
+        LogCookedRecipeUseCase(locator(), () => hiveDBProvider.activeProfileId),
+  );
+  locator.registerLazySingleton(() => const ComputeRecipeCostUseCase());
+  locator.registerLazySingleton(() => const BuildShoppingListUseCase());
+  locator.registerFactory(
+    () => RecipePriceCubit(locator(), locator(), locator(), locator()),
+  );
+  locator.registerFactory(() => StoreProductSearchCubit(locator()));
+  locator.registerFactory(
+    () => ShoppingListCubit(locator(), locator(), locator()),
   );
 
   // Repositories
