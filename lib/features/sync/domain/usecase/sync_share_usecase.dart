@@ -101,8 +101,10 @@ class SyncShareUseCase {
     return recipe;
   }
 
-  /// Saves the other person's version, keeping this phone's photo.
+  /// Saves the other person's version, keeping this phone's photo. A
+  /// recipe deleted here while the pass ran stays deleted.
   Future<void> _adoptRecipe(RecipeEntity theirs, String? etag) async {
+    if (_store.isHidden(theirs.id)) return;
     final photo = _recipes.getRecipeById(theirs.id)?.imagePath;
     // Recorded first, so the recipe box listener sees no unsynced edit.
     await _store.setRecipeVersion(theirs.id, etag, theirs.updatedAt);
@@ -169,6 +171,9 @@ class SyncShareUseCase {
           final theirs = doc == null
               ? null
               : WeekPlan.fromEnvelopeJson(doc.json);
+          if (theirs != null && theirs.id != id) {
+            throw SyncFormatException('holds week ${theirs.id}');
+          }
           final mine = _store.weekPlan(id);
           // Nothing planned here yet: take the share's plan as it is.
           final merged = mine == null
@@ -192,7 +197,12 @@ class SyncShareUseCase {
               continue;
             }
           }
-          await _store.putWeekPlan(merged, now: _now());
+          // Own days edited while this pass ran are kept for the next one.
+          final current = _store.weekPlan(id);
+          await _store.putWeekPlan(
+            current == null ? merged : mergeWeekPlan(merged, current, members),
+            now: _now(),
+          );
           return;
         }
       });

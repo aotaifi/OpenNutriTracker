@@ -249,6 +249,19 @@ void main() {
           'Mine',
         );
       });
+
+      test('keeps a recipe deleted here while the pass ran away', () async {
+        otherWritesFirst(DateTime(2026, 12, 11));
+        final seedTheirs = backend.beforePut!;
+        backend.beforePut = (path) {
+          seedTheirs(path);
+          store.hideRecipe('a');
+          recipes.deleteRecipe('a');
+        };
+        await sync.run(backend);
+
+        expect(recipes.getRecipeById('a'), isNull);
+      });
     });
 
     test('skips an unreadable document and leaves local data alone', () async {
@@ -326,6 +339,48 @@ void main() {
         expect(WeekPlan.fromEnvelopeJson(backend.docs[path]!.json), merged);
       },
     );
+
+    test('keeps own days edited while the pass ran', () async {
+      await store.putWeekPlan(
+        plan({
+          1: ['mine'],
+        }),
+        now: _now,
+      );
+      backend.beforePut = (_) => store.putWeekPlan(
+        plan({
+          1: ['mine'],
+          3: ['added'],
+        }),
+        now: _now,
+      );
+
+      await sync.run(backend);
+
+      expect(
+        store.weekPlan(weekId),
+        plan({
+          1: ['mine'],
+          3: ['added'],
+        }),
+      );
+    });
+
+    test('skips a file that holds another week', () async {
+      final other = WeekPlan(
+        weekStart: DateTime(2026, 12, 14),
+        days: const {
+          2: DayPlan(recipeIds: ['x']),
+        },
+      );
+      backend.seed(path, other.toEnvelope(now: _now).toJson());
+
+      final skipped = await sync.run(backend);
+
+      expect(skipped.single, startsWith(path));
+      expect(store.weekPlan(weekId), isNull);
+      expect(store.weekPlan(other.id), isNull);
+    });
 
     test('mergeWeekPlan follows the weekday assignment', () {
       const simon = ShareMembers(names: ['Ali', 'Simon'], me: 1);
