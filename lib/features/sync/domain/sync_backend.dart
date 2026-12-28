@@ -7,12 +7,11 @@ class SyncEntry extends Equatable {
 
   /// Opaque version tag; changes whenever the document changes.
   final String? etag;
-  final DateTime? lastModified;
 
-  const SyncEntry({required this.path, this.etag, this.lastModified});
+  const SyncEntry({required this.path, this.etag});
 
   @override
-  List<Object?> get props => [path, etag, lastModified];
+  List<Object?> get props => [path, etag];
 }
 
 /// A document's content together with the version it was read at.

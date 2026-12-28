@@ -36,12 +36,6 @@ class ReceiptLineItem extends Equatable {
   /// Line total in cents. Negative for discounts and returned deposits.
   final int totalCents;
 
-  /// Discounts printed directly below this product, in (negative) cents.
-  final int discountCents;
-
-  /// Tax class letter as printed ("A", "B"), if any.
-  final String? taxCode;
-
   const ReceiptLineItem({
     required this.name,
     required this.kind,
@@ -49,8 +43,6 @@ class ReceiptLineItem extends Equatable {
     required this.unit,
     required this.unitPriceCents,
     required this.totalCents,
-    this.discountCents = 0,
-    this.taxCode,
   });
 
   /// Shelf price of one piece (or one kilogram), falling back to the line
@@ -58,22 +50,6 @@ class ReceiptLineItem extends Equatable {
   int get effectiveUnitPriceCents =>
       unitPriceCents ??
       (quantity > 0 ? (totalCents / quantity).round() : totalCents);
-
-  ReceiptLineItem copyWith({
-    double? quantity,
-    ReceiptQuantityUnit? unit,
-    int? unitPriceCents,
-    int? discountCents,
-  }) => ReceiptLineItem(
-    name: name,
-    kind: kind,
-    quantity: quantity ?? this.quantity,
-    unit: unit ?? this.unit,
-    unitPriceCents: unitPriceCents ?? this.unitPriceCents,
-    totalCents: totalCents,
-    discountCents: discountCents ?? this.discountCents,
-    taxCode: taxCode,
-  );
 
   @override
   List<Object?> get props => [
@@ -83,8 +59,6 @@ class ReceiptLineItem extends Equatable {
     unit,
     unitPriceCents,
     totalCents,
-    discountCents,
-    taxCode,
   ];
 }
 

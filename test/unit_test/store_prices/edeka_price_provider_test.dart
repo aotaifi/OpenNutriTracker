@@ -55,7 +55,6 @@ void main() {
       expect(newest.priceWithoutDiscountCents, 79);
       expect(newest.regularPriceCents, 79);
       expect(newest.date, DateTime(2026, 12, 15));
-      expect(newest.locationCity, 'Hamburg');
     });
 
     test('maps the newest price to an Edeka product', () {

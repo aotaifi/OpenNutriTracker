@@ -23,17 +23,10 @@ class RecipeMatch extends Equatable {
   final VoiceRecipeCandidate recipe;
   final double score;
 
-  /// The words of the transcript that matched.
-  final String heard;
-
-  const RecipeMatch({
-    required this.recipe,
-    required this.score,
-    required this.heard,
-  });
+  const RecipeMatch({required this.recipe, required this.score});
 
   @override
-  List<Object?> get props => [recipe, score, heard];
+  List<Object?> get props => [recipe, score];
 }
 
 /// Meal slots a voice command can name.

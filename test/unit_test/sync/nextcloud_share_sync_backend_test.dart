@@ -124,13 +124,9 @@ void main() {
         r.headers['Authorization'],
         'Basic ${base64Encode(utf8.encode('AbC123xyz:'))}',
       );
-      expect(entries, [
-        const SyncEntry(path: 'recipes/Chicken Tikka.json', etag: '"e1"'),
-        SyncEntry(
-          path: 'recipes/r2.json',
-          etag: '"e2"',
-          lastModified: DateTime.utc(2026, 12, 28, 12, 30),
-        ),
+      expect(entries, const [
+        SyncEntry(path: 'recipes/Chicken Tikka.json', etag: '"e1"'),
+        SyncEntry(path: 'recipes/r2.json', etag: '"e2"'),
       ]);
     });
 

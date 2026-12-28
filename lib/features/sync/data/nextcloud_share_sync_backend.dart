@@ -150,11 +150,7 @@ class NextcloudShareSyncBackend implements SyncBackend {
     return [
       for (final entry in parseMultiStatus(utf8.decode(response.bodyBytes)))
         if (!entry.isCollection)
-          SyncEntry(
-            path: _relative(entry.href, prefix),
-            etag: entry.etag,
-            lastModified: entry.lastModified,
-          ),
+          SyncEntry(path: _relative(entry.href, prefix), etag: entry.etag),
     ]..sort((a, b) => a.path.compareTo(b.path));
   }
 
@@ -239,114 +235,47 @@ class NextcloudShareSyncBackend implements SyncBackend {
       response.headers['etag'] ?? response.headers['oc-etag'];
 
   /// Parses a WebDAV 207 multistatus body. Public for tests.
-  static List<DavEntry> parseMultiStatus(String body) {
+  static List<({String href, String? etag, bool isCollection})>
+  parseMultiStatus(String body) {
     final XmlDocument doc;
     try {
       doc = XmlDocument.parse(body);
     } on XmlException catch (e) {
       throw SyncFormatException('PROPFIND response is not XML (${e.message})');
     }
-    final entries = <DavEntry>[];
-    for (final response in doc.findAllElements('response', namespace: 'DAV:')) {
-      final href = response
-          .findElements('href', namespace: 'DAV:')
-          .firstOrNull
-          ?.innerText;
-      if (href == null) continue;
-      String? etag;
-      DateTime? modified;
-      var collection = false;
-      for (final propstat in response.findElements(
-        'propstat',
-        namespace: 'DAV:',
-      )) {
-        final status = propstat
-            .findElements('status', namespace: 'DAV:')
-            .firstOrNull;
-        if (status != null && !status.innerText.contains(' 200 ')) continue;
-        final prop = propstat
-            .findElements('prop', namespace: 'DAV:')
-            .firstOrNull;
-        if (prop == null) continue;
-        etag ??= prop
-            .findElements('getetag', namespace: 'DAV:')
-            .firstOrNull
-            ?.innerText;
-        final lm = prop
-            .findElements('getlastmodified', namespace: 'DAV:')
-            .firstOrNull
-            ?.innerText;
-        if (lm != null) modified ??= _parseHttpDate(lm);
-        final type = prop
-            .findElements('resourcetype', namespace: 'DAV:')
-            .firstOrNull;
-        if (type != null &&
-            type.findElements('collection', namespace: 'DAV:').isNotEmpty) {
-          collection = true;
-        }
-      }
-      entries.add(
-        DavEntry(
-          href: href,
-          etag: etag,
-          lastModified: modified,
-          isCollection: collection,
-        ),
-      );
-    }
-    return entries;
+    XmlElement? child(XmlElement e, String name) =>
+        e.findElements(name, namespace: 'DAV:').firstOrNull;
+    return [
+      for (final response in doc.findAllElements('response', namespace: 'DAV:'))
+        if (child(response, 'href')?.innerText case final href?)
+          (
+            href: href,
+            etag: _okProps(
+              response,
+            ).map((p) => child(p, 'getetag')?.innerText).nonNulls.firstOrNull,
+            isCollection: _okProps(response).any(
+              (p) =>
+                  child(
+                    p,
+                    'resourcetype',
+                  )?.findElements('collection', namespace: 'DAV:').isNotEmpty ??
+                  false,
+            ),
+          ),
+    ];
   }
 
-  static DateTime? _parseHttpDate(String s) {
-    try {
-      return HttpDateParser.parse(s.trim());
-    } on FormatException {
-      return null;
-    }
-  }
-}
-
-/// One `<d:response>` of a PROPFIND.
-class DavEntry extends Equatable {
-  final String href;
-  final String? etag;
-  final DateTime? lastModified;
-  final bool isCollection;
-
-  const DavEntry({
-    required this.href,
-    required this.etag,
-    required this.lastModified,
-    required this.isCollection,
-  });
-
-  @override
-  List<Object?> get props => [href, etag, lastModified, isCollection];
-}
-
-/// RFC 1123 dates as WebDAV servers send them
-/// ("Sun, 28 Dec 2026 12:00:00 GMT"). `dart:io`'s HttpDate is avoided so
-/// the parser also works where dart:io is unavailable.
-abstract final class HttpDateParser {
-  static const _months = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', //
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-  ];
-  static final _pattern = RegExp(
-    r'^\w{3}, (\d{1,2}) (\w{3}) (\d{4}) (\d{2}):(\d{2}):(\d{2}) GMT$',
-  );
-
-  static DateTime parse(String s) {
-    final m = _pattern.firstMatch(s);
-    final month = m == null ? -1 : _months.indexOf(m.group(2)!);
-    if (m == null || month < 0) throw FormatException('Bad HTTP date', s);
-    return DateTime.utc(
-      int.parse(m.group(3)!),
-      month + 1,
-      int.parse(m.group(1)!),
-      int.parse(m.group(4)!),
-      int.parse(m.group(5)!),
-      int.parse(m.group(6)!),
-    );
-  }
+  /// The `<d:prop>` elements of a response whose status is 200.
+  static Iterable<XmlElement> _okProps(XmlElement response) => response
+      .findElements('propstat', namespace: 'DAV:')
+      .where(
+        (ps) =>
+            ps
+                .findElements('status', namespace: 'DAV:')
+                .firstOrNull
+                ?.innerText
+                .contains(' 200 ') ??
+            true,
+      )
+      .expand((ps) => ps.findElements('prop', namespace: 'DAV:'));
 }

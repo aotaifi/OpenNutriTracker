@@ -21,29 +21,11 @@ const _lentilCurry = VoiceRecipeCandidate(id: 'lc', name: 'Linsen Curry');
 const _recipes = [_tikka, _porridge, _spaghetti, _chickenCurry, _lentilCurry];
 
 VoiceIntent _parse(String t, [List<VoiceRecipeCandidate> recipes = _recipes]) =>
-    const VoiceIntentParser().parseSync(t, recipes);
-
-class _FakeLlm implements LlmIntentParser {
-  bool available = true;
-  int calls = 0;
-
-  @override
-  Future<bool> get isAvailable async => available;
-
-  @override
-  Future<VoiceIntent> parse(
-    String transcript,
-    List<VoiceRecipeCandidate> recipes,
-  ) async {
-    calls++;
-    return SuggestRecipeIntent(transcript);
-  }
-}
+    const VoiceIntentParser().parse(t, recipes);
 
 class _FakeDictation implements DictationService {
   DictationUnavailable? unavailable;
   void Function(DictationResult)? onResult;
-  void Function()? onEnd;
   DictationLanguage? language;
   var stopped = 0;
   var cancelled = 0;
@@ -63,7 +45,6 @@ class _FakeDictation implements DictationService {
   }) async {
     this.language = language;
     this.onResult = onResult;
-    onEnd = onSegmentEnd;
   }
 
   @override
@@ -231,28 +212,6 @@ void main() {
     );
   });
 
-  group('FallbackIntentParser', () {
-    test('asks the model only for unknown transcripts', () async {
-      final llm = _FakeLlm();
-      final parser = FallbackIntentParser(
-        const VoiceIntentParser(),
-        fallback: llm,
-      );
-      expect(
-        await parser.parse('Chicken Tikka gegessen', _recipes),
-        isA<LogCookedIntent>(),
-      );
-      expect(llm.calls, 0);
-      expect(
-        await parser.parse('irgendwas', _recipes),
-        isA<SuggestRecipeIntent>(),
-      );
-      expect(llm.calls, 1);
-      llm.available = false;
-      expect(await parser.parse('irgendwas', _recipes), isA<UnknownIntent>());
-    });
-  });
-
   group('PlatformSpeechToText', () {
     test('streams transcripts from the dictation service', () async {
       final dictation = _FakeDictation();
@@ -260,23 +219,21 @@ void main() {
       final received = <SpeechTranscript>[];
       final sub = stt.transcripts.listen(received.add);
       await stt.start(languageCode: 'de');
-      expect(stt.isListening, isTrue);
       expect(dictation.language, const DictationLanguage('de'));
       dictation.onResult!(const DictationResult('heute', isFinal: false));
       dictation.onResult!(
         const DictationResult('heute Chicken Tikka', isFinal: true),
       );
-      dictation.onEnd!();
       await Future<void>.delayed(Duration.zero);
       expect(received, const [
         SpeechTranscript('heute', isFinal: false),
         SpeechTranscript('heute Chicken Tikka', isFinal: true),
       ]);
-      expect(stt.isListening, isFalse);
       await stt.stop();
       expect(dictation.stopped, 1);
       await sub.cancel();
       await stt.dispose();
+      expect(dictation.cancelled, 1);
     });
 
     test('reports a denied permission', () async {
@@ -293,7 +250,6 @@ void main() {
           ),
         ),
       );
-      expect(stt.isListening, isFalse);
     });
   });
 }

@@ -29,7 +29,6 @@ class OpenPriceObservation extends Equatable {
   final DateTime date;
   final String? locationName;
   final String? locationBrand;
-  final String? locationCity;
   final String? locationCountryCode;
 
   const OpenPriceObservation({
@@ -44,15 +43,12 @@ class OpenPriceObservation extends Equatable {
     required this.date,
     required this.locationName,
     required this.locationBrand,
-    required this.locationCity,
     required this.locationCountryCode,
   });
 
   /// The shelf price to plan with: the regular price for a promotion
   /// whose regular price is known, otherwise the price paid.
   int get regularPriceCents => priceWithoutDiscountCents ?? priceCents;
-
-  bool get isPerUnit => pricePer == null || pricePer == 'UNIT';
 
   @override
   List<Object?> get props => [
@@ -67,7 +63,6 @@ class OpenPriceObservation extends Equatable {
     date,
     locationName,
     locationBrand,
-    locationCity,
     locationCountryCode,
   ];
 }
@@ -189,7 +184,6 @@ class OpenPricesDataSource {
       date: date,
       locationName: _string(l['osm_name']),
       locationBrand: _string(l['osm_brand']),
-      locationCity: _string(l['osm_address_city']),
       locationCountryCode: _string(l['osm_address_country_code']),
     );
   }

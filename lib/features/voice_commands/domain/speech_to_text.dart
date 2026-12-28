@@ -22,17 +22,12 @@ abstract interface class SpeechToText {
   /// Partial and final transcripts of the current listening session.
   Stream<SpeechTranscript> get transcripts;
 
-  bool get isListening;
-
   /// Starts listening in [languageCode] (ISO 639-1, e.g. `de`). Throws a
   /// [SpeechToTextUnavailableException] when recognition cannot run.
   Future<void> start({required String languageCode});
 
   /// Stops listening; a final transcript follows if anything was heard.
   Future<void> stop();
-
-  /// Stops listening and discards what was heard.
-  Future<void> cancel();
 
   Future<void> dispose();
 }

@@ -33,7 +33,6 @@ void main() {
       final oats = receipt.items[0];
       expect(oats.totalCents, 129);
       expect(oats.quantity, 1);
-      expect(oats.taxCode, 'A');
       expect(oats.effectiveUnitPriceCents, 129);
 
       final cucumbers = receipt.items[2];
@@ -68,12 +67,6 @@ void main() {
         ('Coupon Payback', ReceiptLineKind.discount, -50),
       ]);
       expect(receipt.sumMatchesTotal, isTrue);
-    });
-
-    test('attaches discounts to the product above them', () {
-      final mozzarella = receipt.items[2];
-      expect(mozzarella.discountCents, -18);
-      expect(mozzarella.effectiveUnitPriceCents, 89);
     });
 
     test('applies a quantity line printed before its product', () {

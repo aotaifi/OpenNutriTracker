@@ -29,7 +29,7 @@ abstract final class EbonFormat {
   static const amount = r'-?\d{1,4}(?:\.\d{3})?,\d{2}-?';
 
   /// Optional currency word and tax-class letter after an amount.
-  static const _tail = r'\s*(?:EUR|€)?\s*([A-Z]{1,2}|\*)?\s*';
+  static const _tail = r'\s*(?:EUR|€)?\s*(?:[A-Z]{1,2}|\*)?\s*';
 
   /// "NAME   1,29 A". The name is lazy so a price inside it ("PFAND 0,25")
   /// stays part of the name; only the last amount on the line is the price.
@@ -117,25 +117,15 @@ abstract final class EbonReceiptParser {
     // Whether the last item already carries a quantity/weight line.
     var lastHasModifier = false;
 
-    void addItem(String name, int totalCents, String? tax, _Modifier? mod) {
-      final kind = _kindOf(name, totalCents);
-      if (kind == ReceiptLineKind.discount && items.isNotEmpty) {
-        final previous = items.last;
-        if (previous.kind == ReceiptLineKind.product) {
-          items[items.length - 1] = previous.copyWith(
-            discountCents: previous.discountCents + totalCents,
-          );
-        }
-      }
+    void addItem(String name, int totalCents, _Modifier? mod) {
       items.add(
         ReceiptLineItem(
           name: name,
-          kind: kind,
+          kind: _kindOf(name, totalCents),
           quantity: mod?.quantity ?? 1,
           unit: mod?.unit ?? ReceiptQuantityUnit.piece,
           unitPriceCents: mod?.unitPriceCents,
           totalCents: totalCents,
-          taxCode: tax,
         ),
       );
       lastHasModifier = mod != null;
@@ -159,7 +149,7 @@ abstract final class EbonReceiptParser {
       if (mod != null) {
         if (mod.lineTotalCents != null) {
           if (pendingName != null) {
-            addItem(pendingName!, mod.lineTotalCents!, mod.taxCode, mod);
+            addItem(pendingName!, mod.lineTotalCents!, mod);
             pendingName = null;
           } else if (items.isNotEmpty &&
               !lastHasModifier &&
@@ -184,12 +174,7 @@ abstract final class EbonReceiptParser {
       final priceOnly = EbonFormat.priceOnlyLine.firstMatch(line);
       if (priceOnly != null) {
         if (pendingName != null) {
-          addItem(
-            pendingName!,
-            _cents(priceOnly.group(1)!),
-            priceOnly.group(2),
-            pendingModifier,
-          );
+          addItem(pendingName!, _cents(priceOnly.group(1)!), pendingModifier);
           pendingName = null;
           pendingModifier = null;
         } else if (items.isNotEmpty) {
@@ -201,12 +186,7 @@ abstract final class EbonReceiptParser {
       final item = EbonFormat.itemLine.firstMatch(line);
       if (item != null && RegExp(r'\p{L}', unicode: true).hasMatch(line)) {
         dropPendingName();
-        addItem(
-          item.group(1)!,
-          _cents(item.group(2)!),
-          item.group(3),
-          pendingModifier,
-        );
+        addItem(item.group(1)!, _cents(item.group(2)!), pendingModifier);
         pendingModifier = null;
         continue;
       }
@@ -236,10 +216,14 @@ abstract final class EbonReceiptParser {
   }
 
   static void _attach(List<ReceiptLineItem> items, _Modifier mod) {
-    items[items.length - 1] = items.last.copyWith(
+    final last = items.last;
+    items[items.length - 1] = ReceiptLineItem(
+      name: last.name,
+      kind: last.kind,
       quantity: mod.quantity,
       unit: mod.unit,
       unitPriceCents: mod.unitPriceCents,
+      totalCents: last.totalCents,
     );
   }
 
@@ -303,14 +287,12 @@ class _Modifier {
   final ReceiptQuantityUnit unit;
   final int unitPriceCents;
   final int? lineTotalCents;
-  final String? taxCode;
 
   const _Modifier(
     this.quantity,
     this.unit,
     this.unitPriceCents,
     this.lineTotalCents,
-    this.taxCode,
   );
 
   int get expectedTotalCents => (quantity * unitPriceCents).round();
@@ -325,7 +307,6 @@ class _Modifier {
         weight.group(3) == null
             ? null
             : EbonReceiptParser._cents(weight.group(3)!),
-        weight.group(4),
       );
     }
     final qty = EbonFormat.quantityLine.firstMatch(line);
@@ -337,7 +318,6 @@ class _Modifier {
         ReceiptQuantityUnit.piece,
         EbonReceiptParser._cents(qty.group(2)!),
         qty.group(3) == null ? null : EbonReceiptParser._cents(qty.group(3)!),
-        qty.group(4),
       );
     }
     return null;

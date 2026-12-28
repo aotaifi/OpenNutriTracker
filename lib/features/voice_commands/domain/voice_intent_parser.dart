@@ -2,43 +2,15 @@ import 'dart:math' as math;
 
 import 'package:opennutritracker/features/voice_commands/domain/voice_intent.dart';
 
-/// Reads a [VoiceIntent] from a transcript.
-abstract interface class IntentParser {
+/// Placeholder for a later on-device language model (e.g. Whisper for
+/// speech plus a small Gemma/Qwen via flutter_gemma) for transcripts the
+/// rules in [VoiceIntentParser] return as [UnknownIntent]. No model package
+/// is part of the app yet.
+abstract interface class LlmIntentParser {
   Future<VoiceIntent> parse(
     String transcript,
     List<VoiceRecipeCandidate> recipes,
   );
-}
-
-/// Placeholder for a later on-device language model (e.g. Whisper for
-/// speech plus a small Gemma/Qwen via flutter_gemma for intents) that
-/// handles what the rules in [VoiceIntentParser] cannot. Not implemented:
-/// no model package is part of the app yet.
-abstract interface class LlmIntentParser implements IntentParser {
-  /// Whether the model is downloaded and ready on this device.
-  Future<bool> get isAvailable;
-}
-
-/// Tries the rules first and asks [fallback] only for transcripts the
-/// rules do not understand.
-class FallbackIntentParser implements IntentParser {
-  final VoiceIntentParser rules;
-  final LlmIntentParser? fallback;
-
-  const FallbackIntentParser(this.rules, {this.fallback});
-
-  @override
-  Future<VoiceIntent> parse(
-    String transcript,
-    List<VoiceRecipeCandidate> recipes,
-  ) async {
-    final intent = rules.parseSync(transcript, recipes);
-    final llm = fallback;
-    if (intent is! UnknownIntent || llm == null || !await llm.isAvailable) {
-      return intent;
-    }
-    return llm.parse(transcript, recipes);
-  }
 }
 
 /// Rule-based German/English intent parser.
@@ -47,19 +19,13 @@ class FallbackIntentParser implements IntentParser {
 /// ("Tschicken Tikka") and partial names ("das Tikka") still resolve; a
 /// match that fits two recipes equally well is dropped rather than
 /// guessed.
-class VoiceIntentParser implements IntentParser {
+class VoiceIntentParser {
   /// Minimum [RecipeMatch.score] to accept a recipe.
   final double threshold;
 
   const VoiceIntentParser({this.threshold = 0.7});
 
-  @override
-  Future<VoiceIntent> parse(
-    String transcript,
-    List<VoiceRecipeCandidate> recipes,
-  ) async => parseSync(transcript, recipes);
-
-  VoiceIntent parseSync(String transcript, List<VoiceRecipeCandidate> recipes) {
+  VoiceIntent parse(String transcript, List<VoiceRecipeCandidate> recipes) {
     final text = _normalize(transcript);
     if (text.isEmpty) return UnknownIntent(transcript);
     final folded = _fold(text);
@@ -304,11 +270,7 @@ class VoiceIntentParser implements IntentParser {
     for (final w in words) {
       final index = protectedNames[w];
       if (index != null) {
-        return RecipeMatch(
-          recipe: recipes[index],
-          score: 1,
-          heard: recipes[index].name,
-        );
+        return RecipeMatch(recipe: recipes[index], score: 1);
       }
     }
     final plain = words.where((w) => !w.contains('§')).toList();
@@ -322,11 +284,7 @@ class VoiceIntentParser implements IntentParser {
       }
       if (best == null || score > best.score) {
         second = best?.score ?? 0;
-        best = RecipeMatch(
-          recipe: recipe,
-          score: score,
-          heard: plain.join(' '),
-        );
+        best = RecipeMatch(recipe: recipe, score: score);
       } else if (score > second) {
         second = score;
       }

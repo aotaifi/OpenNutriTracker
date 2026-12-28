@@ -12,7 +12,6 @@ import 'package:opennutritracker/features/voice_commands/domain/speech_to_text.d
 class PlatformSpeechToText implements SpeechToText {
   final DictationService _dictation;
   final _controller = StreamController<SpeechTranscript>.broadcast();
-  bool _listening = false;
 
   PlatformSpeechToText(this._dictation);
 
@@ -20,11 +19,7 @@ class PlatformSpeechToText implements SpeechToText {
   Stream<SpeechTranscript> get transcripts => _controller.stream;
 
   @override
-  bool get isListening => _listening;
-
-  @override
   Future<void> start({required String languageCode}) async {
-    if (_listening) return;
     try {
       await _dictation.ensureReady();
     } on DictationUnavailableException catch (e) {
@@ -32,7 +27,6 @@ class PlatformSpeechToText implements SpeechToText {
         permissionDenied: e.reason == DictationUnavailable.permission,
       );
     }
-    _listening = true;
     await _dictation.startSegment(
       language: DictationLanguage(languageCode),
       onResult: (result) {
@@ -41,25 +35,16 @@ class PlatformSpeechToText implements SpeechToText {
           SpeechTranscript(result.words, isFinal: result.isFinal),
         );
       },
-      onSegmentEnd: () => _listening = false,
+      onSegmentEnd: () {},
     );
   }
 
   @override
-  Future<void> stop() async {
-    _listening = false;
-    await _dictation.stop();
-  }
-
-  @override
-  Future<void> cancel() async {
-    _listening = false;
-    await _dictation.cancel();
-  }
+  Future<void> stop() => _dictation.stop();
 
   @override
   Future<void> dispose() async {
-    if (_listening) await cancel();
+    await _dictation.cancel();
     await _controller.close();
   }
 }

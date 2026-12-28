@@ -20,20 +20,17 @@ void main() {
     });
 
     test('round-trips through its envelope', () {
-      final plan = WeekPlan(weekStart: DateTime(2026, 12, 28))
-          .withDay(
-            DateTime.monday,
-            const DayPlan(recipeIds: ['tikka'], cook: 'Anna'),
-          )
-          .withDay(
-            DateTime.friday,
-            const DayPlan(recipeIds: ['pasta', 'salad'], note: 'Gäste'),
-          );
-      final json = plan.toEnvelope(now: now, updatedBy: 'Ben').toJson();
+      final plan = WeekPlan(
+        weekStart: DateTime(2026, 12, 28),
+        days: const {
+          DateTime.monday: DayPlan(recipeIds: ['tikka'], cook: 'Anna'),
+          DateTime.friday: DayPlan(recipeIds: ['pasta', 'salad']),
+        },
+      );
+      final json = plan.toEnvelope(now: now).toJson();
       expect(json['format'], 'opennutritracker-sync');
       expect(json['kind'], 'weekPlan');
       expect(json['schemaVersion'], 1);
-      expect(json['updatedBy'], 'Ben');
       expect(json['data'], {
         'weekStart': '2026-12-28',
         'days': {
@@ -43,19 +40,10 @@ void main() {
           },
           '5': {
             'recipeIds': ['pasta', 'salad'],
-            'note': 'Gäste',
           },
         },
       });
       expect(WeekPlan.fromEnvelopeJson(json), plan);
-    });
-
-    test('clearing a day removes it', () {
-      final plan = WeekPlan(
-        weekStart: DateTime(2026, 12, 28),
-      ).withDay(1, const DayPlan(recipeIds: ['a'])).withDay(1, const DayPlan());
-      expect(plan.days, isEmpty);
-      expect(plan.dayPlan(1).recipeIds, isEmpty);
     });
 
     test('rejects malformed plans', () {
@@ -104,12 +92,14 @@ void main() {
     });
 
     test('older schema versions and unknown fields are accepted', () {
-      final json = WeekPlan(weekStart: DateTime(2026, 12, 28))
-          .withDay(2, const DayPlan(recipeIds: ['x']))
-          .toEnvelope(now: now)
-          .toJson();
+      final json = WeekPlan(
+        weekStart: DateTime(2026, 12, 28),
+        days: const {
+          2: DayPlan(recipeIds: ['x']),
+        },
+      ).toEnvelope(now: now).toJson();
       (json['data'] as Map<String, dynamic>)['futureField'] = true;
-      expect(WeekPlan.fromEnvelopeJson(json).dayPlan(2).recipeIds, ['x']);
+      expect(WeekPlan.fromEnvelopeJson(json).days[2]!.recipeIds, ['x']);
     });
   });
 
@@ -124,11 +114,7 @@ void main() {
           linkedTo: product('ebon:MILCH', name: 'MILCH'),
         ),
       ], servings: 2);
-      final json = RecipeSyncCodec.encode(
-        original,
-        now: now,
-        updatedBy: 'Anna',
-      ).toJson();
+      final json = RecipeSyncCodec.encode(original, now: now).toJson();
       expect(json['kind'], 'recipe');
       expect((json['data'] as Map).containsKey('imagePath'), isFalse);
       final decoded = RecipeSyncCodec.decode(json);

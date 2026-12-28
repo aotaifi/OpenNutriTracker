@@ -28,7 +28,6 @@ enum SyncDocumentKind {
 ///   "kind": "weekPlan",
 ///   "schemaVersion": 1,
 ///   "updatedAt": "2026-12-28T12:00:00.000Z",
-///   "updatedBy": "Anna",
 ///   "data": { ... }
 /// }
 /// ```
@@ -42,16 +41,12 @@ class SyncEnvelope extends Equatable {
   final SyncDocumentKind kind;
   final int schemaVersion;
   final DateTime updatedAt;
-
-  /// Display name of whoever wrote this version, for "changed by" hints.
-  final String? updatedBy;
   final Map<String, dynamic> data;
 
   const SyncEnvelope({
     required this.kind,
     required this.schemaVersion,
     required this.updatedAt,
-    required this.updatedBy,
     required this.data,
   });
 
@@ -60,7 +55,6 @@ class SyncEnvelope extends Equatable {
     'kind': kind.name,
     'schemaVersion': schemaVersion,
     'updatedAt': updatedAt.toUtc().toIso8601String(),
-    if (updatedBy != null) 'updatedBy': updatedBy,
     'data': data,
   };
 
@@ -99,18 +93,16 @@ class SyncEnvelope extends Equatable {
     if (data is! Map<String, dynamic>) {
       throw const SyncFormatException('missing data');
     }
-    final by = json['updatedBy'];
     return SyncEnvelope(
       kind: kind!,
       schemaVersion: version,
       updatedAt: parsedAt,
-      updatedBy: by is String && by.isNotEmpty ? by : null,
       data: data,
     );
   }
 
   @override
-  List<Object?> get props => [kind, schemaVersion, updatedAt, updatedBy, data];
+  List<Object?> get props => [kind, schemaVersion, updatedAt, data];
 }
 
 /// File layout inside the share.
@@ -130,11 +122,7 @@ abstract final class SyncPaths {
 abstract final class RecipeSyncCodec {
   static const schemaVersion = 1;
 
-  static SyncEnvelope encode(
-    RecipeEntity recipe, {
-    required DateTime now,
-    String? updatedBy,
-  }) {
+  static SyncEnvelope encode(RecipeEntity recipe, {required DateTime now}) {
     // Through a JSON string, since the generated toJson leaves nested DBOs
     // as objects.
     final data =
@@ -144,7 +132,6 @@ abstract final class RecipeSyncCodec {
       kind: SyncDocumentKind.recipe,
       schemaVersion: schemaVersion,
       updatedAt: now,
-      updatedBy: updatedBy,
       data: data,
     );
   }
@@ -173,17 +160,10 @@ class DayPlan extends Equatable {
 
   /// Who cooks ("Anna"), free text.
   final String? cook;
-  final String? note;
 
-  const DayPlan({this.recipeIds = const [], this.cook, this.note});
+  const DayPlan({this.recipeIds = const [], this.cook});
 
-  bool get isEmpty => recipeIds.isEmpty && cook == null && note == null;
-
-  Map<String, dynamic> toJson() => {
-    'recipeIds': recipeIds,
-    if (cook != null) 'cook': cook,
-    if (note != null) 'note': note,
-  };
+  Map<String, dynamic> toJson() => {'recipeIds': recipeIds, 'cook': ?cook};
 
   factory DayPlan.fromJson(Object? json) {
     if (json is! Map<String, dynamic>) {
@@ -193,16 +173,15 @@ class DayPlan extends Equatable {
     if (ids != null && (ids is! List || ids.any((e) => e is! String))) {
       throw const SyncFormatException('recipeIds must be a list of strings');
     }
-    String? text(Object? v) => v is String && v.trim().isNotEmpty ? v : null;
+    final cook = json['cook'];
     return DayPlan(
       recipeIds: ids == null ? const [] : List<String>.from(ids as List),
-      cook: text(json['cook']),
-      note: text(json['note']),
+      cook: cook is String && cook.trim().isNotEmpty ? cook : null,
     );
   }
 
   @override
-  List<Object?> get props => [recipeIds, cook, note];
+  List<Object?> get props => [recipeIds, cook];
 }
 
 /// The shared plan for one ISO week (Monday to Sunday).
@@ -229,18 +208,6 @@ class WeekPlan extends Equatable {
   /// year, which can differ from the calendar year around New Year).
   String get id => isoWeekId(weekStart);
 
-  DayPlan dayPlan(int weekday) => days[weekday] ?? const DayPlan();
-
-  WeekPlan withDay(int weekday, DayPlan plan) {
-    final next = Map<int, DayPlan>.from(days);
-    if (plan.isEmpty) {
-      next.remove(weekday);
-    } else {
-      next[weekday] = plan;
-    }
-    return WeekPlan(weekStart: weekStart, days: next);
-  }
-
   /// Calendar arithmetic is done on day numbers, so a DST switch inside
   /// the week cannot shift a date.
   static DateTime mondayOf(DateTime date) =>
@@ -260,22 +227,19 @@ class WeekPlan extends Equatable {
     return '${thursday.year}-W${week.toString().padLeft(2, '0')}';
   }
 
-  SyncEnvelope toEnvelope({required DateTime now, String? updatedBy}) =>
-      SyncEnvelope(
-        kind: SyncDocumentKind.weekPlan,
-        schemaVersion: schemaVersion,
-        updatedAt: now,
-        updatedBy: updatedBy,
-        data: {
-          'weekStart': _date(weekStart),
-          'days': {
-            for (final e
-                in (days.entries.toList()
-                  ..sort((a, b) => a.key.compareTo(b.key))))
-              '${e.key}': e.value.toJson(),
-          },
-        },
-      );
+  SyncEnvelope toEnvelope({required DateTime now}) => SyncEnvelope(
+    kind: SyncDocumentKind.weekPlan,
+    schemaVersion: schemaVersion,
+    updatedAt: now,
+    data: {
+      'weekStart': _date(weekStart),
+      'days': {
+        for (final e
+            in (days.entries.toList()..sort((a, b) => a.key.compareTo(b.key))))
+          '${e.key}': e.value.toJson(),
+      },
+    },
+  );
 
   /// Throws [SyncFormatException] on anything that is not a week plan.
   static WeekPlan fromEnvelopeJson(Map<String, dynamic> json) {
