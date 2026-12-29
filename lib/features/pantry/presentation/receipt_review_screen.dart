@@ -83,7 +83,10 @@ class _ReceiptReviewScreenState extends State<ReceiptReviewScreen> {
           Semantics(
             identifier: 'receipt-apply',
             child: TextButton(
-              onPressed: _duplicate || _applying ? null : _apply,
+              onPressed:
+                  _duplicate || _applying || !draft.rows.any((r) => r.checked)
+                  ? null
+                  : _apply,
               child: Text(s.receiptApplyLabel),
             ),
           ),

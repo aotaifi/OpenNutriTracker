@@ -116,4 +116,16 @@ void main() {
     );
     expect(apply.onPressed, isNull);
   });
+
+  testWidgets('nothing ticked, nothing to apply', (tester) async {
+    await pump(tester, _draft());
+    for (final box in find.byType(Checkbox).evaluate().toList().take(2)) {
+      await tester.tap(find.byWidget(box.widget));
+    }
+    await tester.pump();
+    final apply = tester.widget<TextButton>(
+      find.widgetWithText(TextButton, 'Übernehmen'),
+    );
+    expect(apply.onPressed, isNull);
+  });
 }
