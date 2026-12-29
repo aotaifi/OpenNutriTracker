@@ -113,12 +113,17 @@ abstract final class EbonFormat {
 /// It is tolerant — a line it does not understand is reported in
 /// [ParsedReceipt.unparsedLines] rather than failing the whole receipt —
 /// and [ParsedReceipt.sumMatchesTotal] tells whether anything was missed.
+///
+/// With [ocr] the text comes from a photo of a paper receipt (Aldi Süd,
+/// Lidl, Edeka, REWE print the same layout): typical misreadings in
+/// amounts are repaired first and article numbers dropped from names.
 abstract final class EbonReceiptParser {
-  static ParsedReceipt parse(String text) {
+  static ParsedReceipt parse(String text, {bool ocr = false}) {
     final lines = text
         .replaceAll('\r', '\n')
         .split('\n')
         .map((l) => l.replaceAll(RegExp(r'\s+'), ' ').trim())
+        .map((l) => ocr ? _repairOcr(l) : l)
         .where((l) => l.isNotEmpty)
         .toList();
 
@@ -227,6 +232,49 @@ abstract final class EbonReceiptParser {
       items: items,
       unparsedLines: unparsed,
     );
+  }
+
+  static final _amountLike = RegExp(
+    r'^(?=.*\d)-?[\dOoIl|]+(?:[.,:][\dOoIl|]+)+-?$',
+  );
+
+  /// "O,79" → "0,79", "1.09" → "1,09", "1 29 A" and "129 A" → "1,29 A",
+  /// "GURKE0,69 A" → "GURKE 0,69 A", "0.512 kg" → "0,512 kg",
+  /// "811077 Bananen" → "Bananen".
+  static String _repairOcr(String line) {
+    var s = [
+      for (final token in line.split(' '))
+        _amountLike.hasMatch(token)
+            ? token
+                  .replaceAll(RegExp('[Oo]'), '0')
+                  .replaceAll(RegExp('[Il|]'), '1')
+            : token,
+    ].join(' ');
+    s = s.replaceAllMapped(
+      RegExp(r'(\d)\.(\d{3}) ?kg', caseSensitive: false),
+      (m) => '${m[1]},${m[2]} kg',
+    );
+    s = s.replaceAllMapped(
+      RegExp(r'(?<![\d.,])(-?\d{1,4})\.(\d{2})(?![\d.,])'),
+      (m) => '${m[1]},${m[2]}',
+    );
+    const tax = r'(\s*[AB]\s*\*?)$';
+    s = s.replaceAllMapped(
+      RegExp('(?<=\\s|^)(-?\\d{1,4}) (\\d{2})$tax'),
+      (m) => '${m[1]},${m[2]}${m[3]}',
+    );
+    s = s.replaceAllMapped(
+      RegExp('(?<=\\s)(-?\\d{1,4})(\\d{2})$tax'),
+      (m) => '${m[1]},${m[2]}${m[3]}',
+    );
+    s = s.replaceAllMapped(
+      RegExp(
+        '([\\p{L}%)])(-?\\d{1,4},\\d{2}-?\\s*[AB]?\\s*\\*?)\$',
+        unicode: true,
+      ),
+      (m) => '${m[1]} ${m[2]}',
+    );
+    return s.replaceFirst(RegExp(r'^\d{4,8} (?=\p{L})', unicode: true), '');
   }
 
   static void _attach(List<ReceiptLineItem> items, _Modifier mod) {
