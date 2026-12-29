@@ -1454,7 +1454,6 @@
   "pantryUsedUpLabel": "Packung leer",
   "pantryUnknownProduct": "Unbekannt {barcode}",
   "pantryPacksLabel": "{amount} Pck.",
-  "pantrySimulateScan": "Scan simulieren",
   "pantryCookedLabel": "Vorrat: {items}",
   "sheetTitle": "Google-Tabelle",
   "sheetUrlLabel": "Apps-Script-URL",

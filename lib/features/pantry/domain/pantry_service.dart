@@ -54,14 +54,9 @@ class PantryService {
     );
   }
 
-  /// One pack of [barcode] added or used up, from this phone (or, for
-  /// testing, a simulated scanner [device]).
-  Future<PantryEvent> record(
-    String barcode, {
-    required bool add,
-    String? device,
-  }) async {
-    final from = device ?? await _store.deviceId();
+  /// One pack of [barcode] added or used up on this phone.
+  Future<PantryEvent> record(String barcode, {required bool add}) async {
+    final from = await _store.deviceId();
     final seq = await _store.nextSeq();
     final event = PantryEvent(
       id: '$from-$seq',

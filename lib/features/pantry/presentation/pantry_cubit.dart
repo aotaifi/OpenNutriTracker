@@ -107,12 +107,8 @@ class PantryCubit extends Cubit<PantryState> {
     );
   }
 
-  Future<void> record(
-    String barcode, {
-    required bool add,
-    String? device,
-  }) async {
-    await _pantry.record(barcode, add: add, device: device);
+  Future<void> record(String barcode, {required bool add}) async {
+    await _pantry.record(barcode, add: add);
     await _emit(running: true);
     await sync();
   }

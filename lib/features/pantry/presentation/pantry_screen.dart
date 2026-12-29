@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
@@ -103,13 +102,6 @@ class _PantryScreenState extends State<PantryScreen> {
     }
   }
 
-  /// Debug builds only: a scan as the kitchen scanner would send it.
-  Future<void> _simulateScan(List<PantryItem> items) => _cubit.record(
-    items.isEmpty ? '4000417025005' : items.first.barcode,
-    add: true,
-    device: 'sim',
-  );
-
   Future<void> _rename(PantryItem item, String current) async {
     final controller = TextEditingController(text: current);
     final name = await showDialog<String>(
@@ -145,15 +137,6 @@ class _PantryScreenState extends State<PantryScreen> {
         appBar: AppBar(
           title: Text(s.pantryTitle),
           actions: [
-            if (kDebugMode)
-              Semantics(
-                identifier: 'pantry-simulate-scan',
-                child: IconButton(
-                  tooltip: s.pantrySimulateScan,
-                  icon: const Icon(Icons.bug_report_outlined),
-                  onPressed: () => _simulateScan(state.items),
-                ),
-              ),
             Semantics(
               identifier: 'pantry-receipt',
               child: IconButton(

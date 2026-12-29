@@ -1698,7 +1698,6 @@
   "@pantryUnknownProduct": {"placeholders": {"barcode": {"type": "String"}}},
   "pantryPacksLabel": "{amount} pk.",
   "@pantryPacksLabel": {"placeholders": {"amount": {"type": "String"}}},
-  "pantrySimulateScan": "Simulate scan",
   "pantryCookedLabel": "Pantry: {items}",
   "@pantryCookedLabel": {"placeholders": {"items": {"type": "String"}}},
   "sheetTitle": "Google Sheet",
