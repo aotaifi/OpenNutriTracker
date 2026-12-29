@@ -110,9 +110,17 @@ class VoiceIntentParser {
             : AmbiguousMealItem(words.join(' '), candidates, portions: amount),
       );
     }
-    // Words that resemble no recipe at all are not a meal command.
+    // Words that resemble no recipe at all are foods, when something says
+    // so (an amount or "gegessen"), or not a meal command.
     if (meals.every((m) => m is AmbiguousMealItem && m.candidates.isEmpty)) {
-      return UnknownIntent(transcript);
+      final foods = _eaten.hasMatch(folded) ? _foodText(transcript) : '';
+      if (foods.isEmpty) return UnknownIntent(transcript);
+      return LogFoodsIntent(
+        transcript,
+        foods: foods,
+        dayOffset: day,
+        slot: slot,
+      );
     }
     if (meals.length == 1 && meals.single is RecipeMealItem) {
       final item = meals.single as RecipeMealItem;
@@ -262,6 +270,56 @@ class VoiceIntentParser {
 
   static List<String> _contentWords(String segment) =>
       _words(segment).where((w) => !_fillers.contains(w)).toList();
+
+  // --- Free foods ------------------------------------------------------------
+
+  /// An amount or an eating verb: what tells a food from small talk.
+  static final _eaten = RegExp(
+    r'\d|\b(?:gegessen|gefruehstueckt|getrunken|hatte|ate|eaten|drank|had)\b'
+    r'|\b(?:ein|eine|einen|zwei|drei|vier|fuenf|halbe)\s+[a-z]',
+  );
+
+  static const _units = {
+    'g': 'g', 'gr': 'g', 'gramm': 'g', 'gram': 'g', 'grams': 'g', //
+    'kg': 'kg', 'kilo': 'kg', 'kilogramm': 'kg', 'kilogram': 'kg',
+    'kilograms': 'kg', 'ml': 'ml', 'milliliter': 'ml', 'millilitre': 'ml',
+    'milliliters': 'ml', 'millilitres': 'ml', 'l': 'l', 'liter': 'l',
+    'litre': 'l', 'liters': 'l', 'litres': 'l',
+  };
+
+  static final _amountOnly = RegExp(r'^\d+(?:[.,]\d+)?(?: (?:g|kg|ml|l))?$');
+
+  /// [transcript] as input for `parseMealText`: one item per segment,
+  /// fillers dropped, number words as digits and unit words as symbols.
+  /// A segment that is only an amount ("Banane, 150 Gramm") joins the food
+  /// before it. Keeps umlauts, which the food search needs.
+  static String _foodText(String transcript) {
+    final items = <String>[];
+    for (final segment in _segments(_normalize(transcript))) {
+      final words = segment.split(' ');
+      final kept = <String>[];
+      for (final (i, word) in words.indexed) {
+        final folded = _fold(word);
+        final number = _numbers[folded];
+        final next = i + 1 < words.length ? _fold(words[i + 1]) : null;
+        if (number != null && next != null && !_fillers.contains(next)) {
+          kept.add(number % 1 == 0 ? '${number.toInt()}' : '$number');
+        } else if (_units[folded] case final unit?) {
+          kept.add(unit);
+        } else if (!_fillers.contains(folded) && _words(word).isNotEmpty) {
+          kept.add(word);
+        }
+      }
+      final text = kept.join(' ');
+      if (text.isEmpty) continue;
+      if (_amountOnly.hasMatch(text) && items.isNotEmpty) {
+        items.last = '${items.last} $text';
+      } else {
+        items.add(text);
+      }
+    }
+    return items.where((i) => !_amountOnly.hasMatch(i)).join(', ');
+  }
 
   // --- Recipe matching ------------------------------------------------------
 

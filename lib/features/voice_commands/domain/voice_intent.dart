@@ -155,6 +155,25 @@ class AddToShoppingListIntent extends VoiceIntent {
   List<Object?> get props => [transcript, recipes, items];
 }
 
+/// "Banane, 150 Gramm": foods that are not recipes, as text for the food
+/// search ("banane 150 g, 2 eier"). Logged only after the user has
+/// reviewed what the search matched.
+class LogFoodsIntent extends VoiceIntent {
+  final String foods;
+  final int dayOffset;
+  final VoiceMealSlot? slot;
+
+  const LogFoodsIntent(
+    super.transcript, {
+    required this.foods,
+    this.dayOffset = 0,
+    this.slot,
+  });
+
+  @override
+  List<Object?> get props => [transcript, foods, dayOffset, slot];
+}
+
 /// Nothing recognizable; the caller may ask again or try an
 /// `LlmIntentParser`.
 class UnknownIntent extends VoiceIntent {
