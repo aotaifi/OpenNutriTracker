@@ -71,6 +71,14 @@ void main() {
     expect(r.purchasedAt, DateTime(2026, 12, 27, 9, 14, 22));
   });
 
+  test('card payment lines are not products when the total was missed', () {
+    final r = EbonReceiptParser.parse(
+      'Spaghetti  0,99 A\nVISA  0,99\nBetrag EUR  0,99',
+      ocr: true,
+    );
+    expect(r.items.map((i) => i.name), ['Spaghetti']);
+  });
+
   test('a misread line leaves the receipt uncertain', () {
     final text = File(
       'test/fixtures/store_prices/ocr/edeka.txt',

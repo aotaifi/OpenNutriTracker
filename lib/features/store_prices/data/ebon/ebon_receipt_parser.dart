@@ -80,7 +80,8 @@ abstract final class EbonFormat {
   /// product. Before it they are header lines ("Steuer-Nr. ...").
   static final paymentOrTaxLine = RegExp(
     r'^(?:Geg(?:\.|eben)|Bar(?:\s+(?:EUR|€|\d)|$)|R(?:ü|ue)ckgeld|Zur(?:ü|ue)ck|EC-?Cash|'
-    r'Girocard|Kartenzahlung|MwSt|Steuer\b|Netto\b|Brutto\b|[A-D]\s*=\s*\d)',
+    r'Girocard|Karte(?:nzahlung)?\b|Visa\b|Master\s?card|Maestro|V\s?PAY|'
+    r'Kontaktlos|Betrag\b|MwSt|Steuer\b|Netto\b|Brutto\b|[A-D]\s*=\s*\d)',
     caseSensitive: false,
   );
 
