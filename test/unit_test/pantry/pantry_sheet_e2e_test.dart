@@ -63,7 +63,11 @@ class FakeAppsScript {
 
     switch (req['action']) {
       case 'scan':
-        return append(scans, req['event'] as Map);
+        final event = req['event'] as Map;
+        if (event['barcode'] == 'bad barcode') {
+          return {'ok': false, 'error': 'event'};
+        }
+        return append(scans, event);
       case 'cooked':
         return append(cooked, req['cook'] as Map);
       case 'receipt':
@@ -248,6 +252,15 @@ void main() {
     await phone.sync();
     expect(sheet.scans, hasLength(1));
     expect(sheet.scans.single['device'], startsWith('app-'));
+  });
+
+  test('a refused record stays pending and does not block the rest', () async {
+    final phone = await install();
+    await phone.record('bad barcode', add: true);
+    await phone.record(_rice, add: true);
+    expect(await phone.sync(), isTrue);
+    expect(sheet.scans.map((e) => e['barcode']), [_rice]);
+    expect(lastStore.pendingEvents.map((e) => e.barcode), ['bad barcode']);
   });
 
   test(

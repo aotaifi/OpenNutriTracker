@@ -118,16 +118,15 @@ class PantryService {
     }
     final client = SheetClient(Uri.parse(sheet.url), sheet.token, _http);
     for (final receipt in _store.pendingReceipts) {
-      await client.call('receipt', {'receipt': receipt});
-      await _store.markSent('receipt:${receipt['fingerprint']}');
+      await _send(client, 'receipt:${receipt['fingerprint']}', 'receipt', {
+        'receipt': receipt,
+      });
     }
     for (final event in _store.pendingEvents) {
-      await client.call('scan', {'event': event.toJson()});
-      await _store.markSent(event.id);
+      await _send(client, event.id, 'scan', {'event': event.toJson()});
     }
     for (final cook in _store.pendingCooks) {
-      await client.call('cooked', {'cook': cook.toJson()});
-      await _store.markSent(cook.id);
+      await _send(client, cook.id, 'cooked', {'cook': cook.toJson()});
     }
     await _pull(client, full: full);
     await _resolveProducts();
@@ -143,6 +142,26 @@ class PantryService {
     }
     return true;
   }
+
+  /// Sends one pending record. One the script refuses as malformed stays
+  /// pending, so it does not hold up the others.
+  Future<void> _send(
+    SheetClient client,
+    String id,
+    String action,
+    Map<String, dynamic> body,
+  ) async {
+    try {
+      await client.call(action, body);
+    } on SheetException catch (e) {
+      if (e.kind == SheetError.format && _refused.contains(e.message)) return;
+      rethrow;
+    }
+    await _store.markSent(id);
+  }
+
+  /// What `Code.gs` answers for a record it will never accept.
+  static const _refused = {'event', 'receipt', 'cook'};
 
   Future<void> _pull(SheetClient client, {required bool full}) async {
     final since = full ? (scans: 0, cooked: 0) : _store.rowsRead;
