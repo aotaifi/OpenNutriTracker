@@ -158,6 +158,25 @@ const tests = {
       ["'+cmd", "'@x 1 g", "'-y"]);
     assert.strictEqual(sheets.Plan.cells[6][1], "'\tAli");
   },
+  'imports a receipt once with its events'() {
+    const { post, sheets } = load();
+    post({ token: 'secret-token', action: 'scan', event: { ...event(1), id: 'fp1-2' } });
+    const bon = (n) => ({
+      token: 'secret-token', action: 'receipt',
+      receipt: {
+        fingerprint: 'fp1', at: '2026-12-28T17:31:00Z', store: 'aldi', total: 503,
+        events: Array.from({ length: n }, (_, i) => ({ ...event(i + 1), id: `fp1-${i + 1}`, device: 'bon-fp1', barcode: 'bon:haferfl_zart' })),
+      },
+    });
+    assert.deepStrictEqual(post(bon(3)), { ok: true, duplicate: false, added: 2 });
+    assert.deepStrictEqual(post(bon(3)), { ok: true, duplicate: true, added: 0 });
+    assert.strictEqual(sheets.Scans.cells.length, 4);
+    assert.deepStrictEqual(sheets.Bons.cells[1].slice(0, 5), ['fp1', '2026-12-28T17:31:00Z', 'aldi', 5.03, 'fp1-1 fp1-2 fp1-3']);
+    const bad = bon(1);
+    bad.receipt.events[0].barcode = '=X()';
+    bad.receipt.fingerprint = 'fp2';
+    assert.deepStrictEqual(post(bad), { ok: false, error: 'receipt' });
+  },
   'refuses unknown actions and answers GET with nothing'() {
     const { post, context } = load();
     assert.deepStrictEqual(post({ token: 'secret-token', action: 'dump' }), { ok: false, error: 'action' });

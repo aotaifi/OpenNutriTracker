@@ -4,6 +4,8 @@
 // TOKEN. Actions:
 //   scan     {event}            appends to "Scans", once per event id
 //   cooked   {cook}             appends to "Gekocht", once per cook id
+//   receipt  {receipt}          appends to "Bons" once per fingerprint, and
+//                               its events to "Scans" (once per id)
 //   events   {since}            rows after since.scans / since.cooked
 //   snapshot {inventory, recipes, plan, user, generatedAt}
 //                               overwrites "Vorrat", "Rezepte", "Plan", "Info"
@@ -13,6 +15,7 @@ var MAX_BODY = 1024 * 1024;
 var MAX_ROWS = 5000;
 var SCANS = ['id', 'device', 'seq', 'at', 'mode', 'barcode', 'owner', 'received'];
 var COOKED = ['id', 'at', 'undoes', 'used', 'received'];
+var BONS = ['fingerprint', 'at', 'store', 'total', 'events', 'received'];
 var INFO =
   'Vorrat: was zu Hause ist (Packungen = übrige Packungen, 0,5 = halb voll). ' +
   'Rezepte: meine Rezepte; "Fehlt" = Zutaten, die nicht im Vorrat sind. ' +
@@ -56,6 +59,8 @@ function handle_(e) {
         return scan_(req.event);
       case 'cooked':
         return cooked_(req.cook);
+      case 'receipt':
+        return receipt_(req.receipt);
       case 'events':
         return events_(req.since || {});
       case 'snapshot':
@@ -98,18 +103,49 @@ function text_(v, max) {
     String(v).length > 0 && String(v).length <= max;
 }
 
+function validEvent_(ev) {
+  return ev && text_(ev.id, 100) && /^[0-9A-Za-z\-_.:]{1,64}$/.test(String(ev.barcode)) &&
+    text_(ev.at, 40) && (ev.mode === 'add' || ev.mode === 'remove');
+}
+
 function scan_(ev) {
-  if (!ev || !text_(ev.id, 100) || !/^[0-9A-Za-z\-_.:]{1,64}$/.test(String(ev.barcode)) ||
-      !text_(ev.at, 40) ||
-      (ev.mode !== 'add' && ev.mode !== 'remove')) {
-    return { ok: false, error: 'event' };
-  }
+  if (!validEvent_(ev)) return { ok: false, error: 'event' };
   var sheet = log_('Scans', SCANS);
   if (ids_(sheet).indexOf(String(ev.id)) >= 0) return { ok: true, duplicate: true };
+  appendEvent_(sheet, ev);
+  return { ok: true, duplicate: false };
+}
+
+function appendEvent_(sheet, ev) {
   sheet.appendRow(row_([String(ev.id), String(ev.device || ''), Number(ev.seq) || 0,
     String(ev.at), ev.mode, String(ev.barcode), String(ev.owner || ''),
     new Date().toISOString()]));
-  return { ok: true, duplicate: false };
+}
+
+// A receipt's events are written with it, in one request.
+function receipt_(bon) {
+  var events = bon && list_(bon.events);
+  if (!bon || !text_(bon.fingerprint, 64) || !text_(bon.at, 40) || !events ||
+      !events.every(validEvent_)) {
+    return { ok: false, error: 'receipt' };
+  }
+  var bons = log_('Bons', BONS);
+  if (ids_(bons).indexOf(String(bon.fingerprint)) >= 0) {
+    return { ok: true, duplicate: true, added: 0 };
+  }
+  var scans = log_('Scans', SCANS);
+  var known = ids_(scans);
+  var added = 0;
+  events.forEach(function (ev) {
+    if (known.indexOf(String(ev.id)) >= 0) return;
+    appendEvent_(scans, ev);
+    known.push(String(ev.id));
+    added++;
+  });
+  bons.appendRow(row_([String(bon.fingerprint), String(bon.at), String(bon.store || ''),
+    typeof bon.total === 'number' ? bon.total / 100 : '',
+    events.map(function (ev) { return ev.id; }).join(' '), new Date().toISOString()]));
+  return { ok: true, duplicate: false, added: added };
 }
 
 function cooked_(cook) {
