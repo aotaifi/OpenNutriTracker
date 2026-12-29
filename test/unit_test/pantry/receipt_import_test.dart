@@ -130,7 +130,7 @@ void main() {
     expect((await reinstalled.read(_aldi)).duplicate, isTrue);
   });
 
-  test('fingerprint: store, minute and total; lines without a date', () {
+  test('fingerprint: minute and total; lines without a date', () {
     ParsedReceipt receipt(DateTime? at, List<String> names) => ParsedReceipt(
       purchasedAt: at,
       totalCents: 500,
@@ -151,10 +151,8 @@ void main() {
     final at = DateTime(2026, 12, 28, 17, 31, 5);
     final a = ReceiptImport.fingerprint('aldi', receipt(at, ['A', 'B']));
     expect(ReceiptImport.fingerprint('aldi', receipt(at, ['A', 'X'])), a);
-    expect(
-      ReceiptImport.fingerprint('lidl', receipt(at, ['A', 'B'])),
-      isNot(a),
-    );
+    // A header read without the store name is the same receipt.
+    expect(ReceiptImport.fingerprint('other', receipt(at, ['A', 'B'])), a);
     expect(
       ReceiptImport.fingerprint('aldi', receipt(null, ['A', 'B'])),
       isNot(ReceiptImport.fingerprint('aldi', receipt(null, ['A', 'X']))),

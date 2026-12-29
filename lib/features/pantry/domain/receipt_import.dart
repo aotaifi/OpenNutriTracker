@@ -99,13 +99,14 @@ class ReceiptImport {
     return _stores.firstMatch(header)?.group(1)?.toLowerCase() ?? 'other';
   }
 
-  /// Store, minute and total survive a second, slightly different OCR of
-  /// the same receipt; without date or total, the lines are used.
+  /// Minute and total survive a second, slightly different OCR of the
+  /// same receipt (the store name in the header may not); without date or
+  /// total, store and lines are used.
   static String fingerprint(String store, ParsedReceipt receipt) {
     final at = receipt.purchasedAt;
     final total = receipt.totalCents;
     final key = at != null && total != null
-        ? '$store|${at.toIso8601String().substring(0, 16)}|$total'
+        ? '${at.toIso8601String().substring(0, 16)}|$total'
         : '$store|$total|${[for (final i in receipt.items) '${ReceiptMatcher.normalize(i.name)}=${i.totalCents}'].join(';')}';
     return PantryService.fnv1a(key);
   }
