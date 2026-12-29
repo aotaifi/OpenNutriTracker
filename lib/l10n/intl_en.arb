@@ -1690,5 +1690,19 @@
   "voiceCommandUsualMealsHeader": "Usual meals",
   "voiceCommandUsualLearned": "Automatic: {foods}",
   "@voiceCommandUsualLearned": {"placeholders": {"foods": {"type": "String"}}},
-  "voiceCommandUsualAutomatic": "Automatic"
+  "voiceCommandUsualAutomatic": "Automatic",
+  "pantryTitle": "Pantry",
+  "pantryEmpty": "Nothing in stock",
+  "pantryUsedUpLabel": "Pack empty",
+  "pantryUnknownProduct": "Unknown {barcode}",
+  "@pantryUnknownProduct": {"placeholders": {"barcode": {"type": "String"}}},
+  "pantryPacksLabel": "{amount} pk.",
+  "@pantryPacksLabel": {"placeholders": {"amount": {"type": "String"}}},
+  "pantrySimulateScan": "Simulate scan",
+  "pantryCookedLabel": "Pantry: {items}",
+  "@pantryCookedLabel": {"placeholders": {"items": {"type": "String"}}},
+  "sheetTitle": "Google Sheet",
+  "sheetUrlLabel": "Apps Script URL",
+  "sheetUrlInvalid": "Expected https://…",
+  "sheetTokenLabel": "Token"
 }

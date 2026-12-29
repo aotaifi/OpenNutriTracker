@@ -89,6 +89,8 @@ class HiveDBProvider extends ChangeNotifier {
   // Sharing settings and sync bookkeeping (ShareSyncStore). Global: the
   // share is per device, not per profile.
   static const shareSyncBoxName = 'ShareSyncBox';
+  // Pantry cache and outbox (PantryStore). Global like the share box.
+  static const pantryBoxName = 'PantryBox';
   // Voice command settings, keyed by profile id.
   static const voiceSettingsBoxName = 'VoiceSettingsBox';
 
@@ -125,6 +127,7 @@ class HiveDBProvider extends ChangeNotifier {
   late final Box<String> priceSourceFailureBox;
   late final Box<CookedRecipeLogDBO> cookedRecipeLogBox;
   late final Box<String> shareSyncBox;
+  late final Box<String> pantryBox;
   late final Box<VoiceSettingsDBO> voiceSettingsBox;
 
   // Per-profile boxes. Nullable rather than `late` so that a read during
@@ -215,6 +218,7 @@ class HiveDBProvider extends ChangeNotifier {
     priceSourceFailureBox = await _openEncryptedBox(priceSourceFailureBoxName);
     cookedRecipeLogBox = await _openEncryptedBox(cookedRecipeLogBoxName);
     shareSyncBox = await _openEncryptedBox(shareSyncBoxName);
+    pantryBox = await _openEncryptedBox(pantryBoxName);
     voiceSettingsBox = await _openEncryptedBox(voiceSettingsBoxName);
   }
 

@@ -59,6 +59,7 @@ import 'package:opennutritracker/features/settings/settings_screen.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 import 'package:provider/provider.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
+import 'package:opennutritracker/features/pantry/presentation/pantry_cubit.dart';
 
 /// The locales the app resolves against: gen-l10n's list narrowed to the
 /// shipped languages, computed once (WidgetsApp compares the list by
@@ -101,6 +102,7 @@ Future<void> _bootstrapApp() async {
   unawaited(locator<TipJarCubit>().start());
   locator<TipJarCubit>().watchAppResumes();
   locator<ShareSyncCubit>().start();
+  locator<PantryCubit>().start();
 
   // Drop cached remote-search results that haven't been touched in 90
   // days. Done once per app start; no need to schedule a recurring task.

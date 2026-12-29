@@ -23,6 +23,7 @@ import 'package:opennutritracker/features/store_prices/presentation/screens/stor
 import 'package:opennutritracker/features/store_prices/presentation/widgets/price_format.dart';
 import 'package:opennutritracker/features/store_prices/presentation/widgets/recipe_price_section.dart';
 import 'package:opennutritracker/generated/l10n.dart';
+import 'package:opennutritracker/features/pantry/presentation/pantry_cubit.dart';
 
 class RecipeDetailArguments {
   final String recipeId;
@@ -338,15 +339,27 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
     );
     if (portions == null || portions <= 0) return;
     final entry = await _priceCubit.logCooked(portions);
-    if (entry == null || !context.mounted) return;
+    if (entry == null) return;
+    final pantry = locator<PantryCubit>();
+    final cook = await pantry.cook(recipe, portions);
+    if (!context.mounted) return;
     final total = entry.totalCostCents;
+    final saved = total == null
+        ? s.cookedTodaySavedNoPrice(portions)
+        : s.cookedTodaySaved(portions, PriceFormat.cents(context, total));
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          total == null
-              ? s.cookedTodaySavedNoPrice(portions)
-              : s.cookedTodaySaved(portions, PriceFormat.cents(context, total)),
+          cook == null
+              ? saved
+              : '$saved\n${s.pantryCookedLabel(pantry.namesOf(cook).join(', '))}',
         ),
+        action: cook == null
+            ? null
+            : SnackBarAction(
+                label: s.voiceCommandUndo,
+                onPressed: () => pantry.undo(cook),
+              ),
       ),
     );
   }

@@ -173,6 +173,11 @@ import 'package:opennutritracker/features/settings/presentation/bloc/settings_bl
 import 'package:opennutritracker/features/settings/data/tip_store.dart';
 import 'package:opennutritracker/features/settings/presentation/bloc/tip_jar_cubit.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:opennutritracker/features/pantry/data/pantry_store.dart';
+import 'package:opennutritracker/features/pantry/data/pantry_snapshot_source.dart';
+import 'package:opennutritracker/features/pantry/domain/pantry_service.dart';
+import 'package:opennutritracker/features/pantry/presentation/pantry_cubit.dart';
+import 'package:opennutritracker/features/scanner/data/product_not_found_exception.dart';
 
 final locator = GetIt.instance;
 
@@ -759,6 +764,38 @@ Future<void> initLocator() async {
     ),
   );
   locator.registerFactory(() => WeekPlanCubit(locator(), locator(), locator()));
+  locator.registerLazySingleton(
+    () => PantryStore(
+      hiveDBProvider.pantryBox,
+      SecureAppStorageProvider.secureAppStorage,
+    ),
+  );
+  locator.registerLazySingleton(
+    () => PantryService(
+      locator(),
+      locator(),
+      (barcode) async {
+        try {
+          return pantryProductOf(
+            await locator<SearchProductByBarcodeUseCase>()
+                .searchProductByBarcode(barcode),
+          );
+        } on ProductNotFoundException {
+          return null;
+        }
+      },
+      PantrySnapshotSource(
+        locator(),
+        locator(),
+        locator(),
+        locator(),
+        locator(),
+        locator(),
+      ).call,
+      () => locator<ShareSyncStore>().members.myName,
+    ),
+  );
+  locator.registerLazySingleton(() => PantryCubit(locator(), locator()));
 
   // Voice commands
   locator.registerLazySingleton(

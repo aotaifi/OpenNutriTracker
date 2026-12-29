@@ -1448,5 +1448,16 @@
   "voiceCommandImmediateLabel": "Ohne Rückfrage eintragen",
   "voiceCommandUsualMealsHeader": "Übliche Mahlzeiten",
   "voiceCommandUsualLearned": "Automatisch: {foods}",
-  "voiceCommandUsualAutomatic": "Automatisch"
+  "voiceCommandUsualAutomatic": "Automatisch",
+  "pantryTitle": "Vorrat",
+  "pantryEmpty": "Nichts im Vorrat",
+  "pantryUsedUpLabel": "Packung leer",
+  "pantryUnknownProduct": "Unbekannt {barcode}",
+  "pantryPacksLabel": "{amount} Pck.",
+  "pantrySimulateScan": "Scan simulieren",
+  "pantryCookedLabel": "Vorrat: {items}",
+  "sheetTitle": "Google-Tabelle",
+  "sheetUrlLabel": "Apps-Script-URL",
+  "sheetUrlInvalid": "Erwartet https://…",
+  "sheetTokenLabel": "Token"
 }
