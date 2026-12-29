@@ -18,6 +18,7 @@ import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/core/utils/navigation_options.dart';
 import 'package:opennutritracker/features/add_meal/domain/meal_photo_interpreter.dart';
 import 'package:opennutritracker/features/add_meal/domain/usecase/read_meal_text_usecase.dart';
+import 'package:opennutritracker/features/add_meal/presentation/add_meal_type.dart';
 import 'package:opennutritracker/features/add_meal/presentation/bloc/bulk_add_bloc.dart';
 import 'package:opennutritracker/features/add_meal/util/meal_photo_encoder.dart';
 import 'package:opennutritracker/features/add_meal/util/portion_label.dart';
@@ -238,6 +239,9 @@ class _BulkAddScreenState extends State<BulkAddScreen> {
   }
 
   late BulkAddScreenArguments _args;
+
+  /// The meal the rows are logged to; starts as the one passed in.
+  late IntakeTypeEntity _intakeType;
   bool _submitting = false;
 
   /// Whether the entry point in [_args] has been acted on. Dependencies can
@@ -315,6 +319,7 @@ class _BulkAddScreenState extends State<BulkAddScreen> {
         ModalRoute.of(context)!.settings.arguments as BulkAddScreenArguments;
     if (!_startHandled) {
       _startHandled = true;
+      _intakeType = _args.intakeTypeEntity;
       final initialText = _args.initialText;
       if (initialText != null && initialText.trim().isNotEmpty) {
         _textController.text = initialText;
@@ -378,6 +383,9 @@ class _BulkAddScreenState extends State<BulkAddScreen> {
           ),
         ),
         actions: [
+          // With a "To log" list the add-food screen already names the
+          // meal; logged from here, this is where it is chosen.
+          if (_args.logTray == null) _buildMealMenu(context),
           // Only offered when the user has a key enabled. There is no
           // offline way to read a photo, so showing the action to everyone
           // would advertise a button that can only ever apologise.
@@ -1515,57 +1523,95 @@ class _BulkAddScreenState extends State<BulkAddScreen> {
       top: false,
       child: Padding(
         padding: const EdgeInsets.all(16),
-        child: Semantics(
-          identifier: 'bulk-add-submit',
-          child: FilledButton(
-            onPressed: count == 0 || _submitting
-                ? null
-                : () => _onSubmitPressed(state),
-            style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(54),
-              padding: const EdgeInsets.symmetric(horizontal: 22),
-              shape: const StadiumBorder(),
-            ),
-            // One line where label and total fit side by side, which is every
-            // ordinary text size; otherwise the total moves under the label
-            // instead of squeezing it — the label is the action.
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final label = _args.logTray == null
-                    ? S.of(context).bulkAddSubmitLabel(count)
-                    : S.of(context).bulkAddToListLabel(count);
-                final kcal = count > 0
-                    ? EnergyDisplay.formatSumWithUnit(context, rowKcals)
-                    : null;
-                final style = Theme.of(context).textTheme.labelLarge;
-                final iconWidth = MediaQuery.textScalerOf(context).scale(32);
-                final fits =
-                    kcal == null ||
-                    iconWidth +
-                            _textWidth(context, label, style) +
-                            12 +
-                            _textWidth(context, kcal, style) <=
-                        constraints.maxWidth;
-                final labelRow = Row(
-                  mainAxisSize: fits ? MainAxisSize.max : MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.add_rounded),
-                    const SizedBox(width: 8),
-                    if (fits) Text(label) else Flexible(child: Text(label)),
-                    if (fits && kcal != null) ...[const Spacer(), Text(kcal)],
-                  ],
-                );
-                if (fits) return labelRow;
-                return Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [labelRow, Text(kcal)],
-                  ),
-                );
-              },
-            ),
+        child: _buildSubmitButton(context, state, count, rowKcals),
+      ),
+    );
+  }
+
+  Widget _buildMealMenu(BuildContext context) {
+    String name(IntakeTypeEntity type) =>
+        AddMealExtension.fromIntakeTypeEntity(type).getTypeName(context);
+    return Semantics(
+      identifier: 'bulk-add-meal',
+      child: PopupMenuButton<IntakeTypeEntity>(
+        initialValue: _intakeType,
+        tooltip: name(_intakeType),
+        onSelected: (type) => setState(() => _intakeType = type),
+        itemBuilder: (_) => [
+          for (final type in IntakeTypeEntity.values)
+            PopupMenuItem(value: type, child: Text(name(type))),
+        ],
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(_intakeType.getIconData(), size: 20),
+              const SizedBox(width: 4),
+              Text(name(_intakeType)),
+              const Icon(Icons.arrow_drop_down_rounded),
+            ],
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSubmitButton(
+    BuildContext context,
+    BulkAddLoadedState state,
+    int count,
+    List<double> rowKcals,
+  ) {
+    return Semantics(
+      identifier: 'bulk-add-submit',
+      child: FilledButton(
+        onPressed: count == 0 || _submitting
+            ? null
+            : () => _onSubmitPressed(state),
+        style: FilledButton.styleFrom(
+          minimumSize: const Size.fromHeight(54),
+          padding: const EdgeInsets.symmetric(horizontal: 22),
+          shape: const StadiumBorder(),
+        ),
+        // One line where label and total fit side by side, which is every
+        // ordinary text size; otherwise the total moves under the label
+        // instead of squeezing it — the label is the action.
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final label = _args.logTray == null
+                ? S.of(context).bulkAddSubmitLabel(count)
+                : S.of(context).bulkAddToListLabel(count);
+            final kcal = count > 0
+                ? EnergyDisplay.formatSumWithUnit(context, rowKcals)
+                : null;
+            final style = Theme.of(context).textTheme.labelLarge;
+            final iconWidth = MediaQuery.textScalerOf(context).scale(32);
+            final fits =
+                kcal == null ||
+                iconWidth +
+                        _textWidth(context, label, style) +
+                        12 +
+                        _textWidth(context, kcal, style) <=
+                    constraints.maxWidth;
+            final labelRow = Row(
+              mainAxisSize: fits ? MainAxisSize.max : MainAxisSize.min,
+              children: [
+                const Icon(Icons.add_rounded),
+                const SizedBox(width: 8),
+                if (fits) Text(label) else Flexible(child: Text(label)),
+                if (fits && kcal != null) ...[const Spacer(), Text(kcal)],
+              ],
+            );
+            if (fits) return labelRow;
+            return Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [labelRow, Text(kcal)],
+              ),
+            );
+          },
         ),
       ),
     );
@@ -1752,7 +1798,7 @@ class _BulkAddScreenState extends State<BulkAddScreen> {
       isScrollControlled: true,
       showDragHandle: true,
       builder: (_) => QuickAddBottomSheet(
-        intakeType: _args.intakeTypeEntity,
+        intakeType: _intakeType,
         day: _args.day,
         logTray: _args.logTray,
         // The reviewed rows join the list only when the batch is confirmed,
@@ -1885,7 +1931,7 @@ class _BulkAddScreenState extends State<BulkAddScreen> {
           // against. #864 decision 3.
           storedUnit(write.row.effectiveUnit),
           write.amount.toString(),
-          _args.intakeTypeEntity,
+          _intakeType,
           write.row.meal!,
           _args.day,
         );

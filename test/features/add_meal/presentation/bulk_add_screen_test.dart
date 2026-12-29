@@ -52,8 +52,9 @@ class _Write {
   final String unit;
   final String amount;
   final String? mealName;
+  final IntakeTypeEntity type;
 
-  const _Write(this.unit, this.amount, this.mealName);
+  const _Write(this.unit, this.amount, this.mealName, this.type);
 
   @override
   String toString() => '$mealName $amount $unit';
@@ -77,7 +78,7 @@ class _FakeMealDetailBloc extends Fake implements MealDetailBloc {
     if (failOnSecondWrite && writes.length == 1) {
       throw StateError('write failed');
     }
-    writes.add(_Write(unit, amountText, meal.name));
+    writes.add(_Write(unit, amountText, meal.name, intakeTypeEntity));
   }
 }
 
@@ -1631,6 +1632,23 @@ void main() {
     final write = _mealDetailBloc.writes.single;
     expect(write.unit, 'oz');
     expect(double.parse(write.amount), closeTo(113.4, 0.1));
+  });
+
+  testWidgets('the meal can be changed before logging', (tester) async {
+    await _register({
+      'toast': [_meal('Toast')],
+    });
+    await tester.pumpWidget(_app());
+    await _parse(tester, 'toast');
+
+    await tester.tap(find.text('Breakfast'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Dinner').last);
+    await tester.pumpAndSettle();
+    await tester.tap(_submitButton());
+    await tester.pumpAndSettle();
+
+    expect(_mealDetailBloc.writes.single.type, IntakeTypeEntity.dinner);
   });
 
   testWidgets('converts a serving into its base quantity', (tester) async {
