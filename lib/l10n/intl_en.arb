@@ -1704,5 +1704,13 @@
   "sheetTitle": "Google Sheet",
   "sheetUrlLabel": "Apps Script URL",
   "sheetUrlInvalid": "Expected https://…",
-  "sheetTokenLabel": "Token"
+  "sheetTokenLabel": "Token",
+  "pantryReceiptLabel": "Photograph receipt",
+  "pantryReceiptAdded": "{count} added",
+  "@pantryReceiptAdded": {"placeholders": {"count": {"type": "int"}}},
+  "receiptApplyLabel": "Apply",
+  "receiptDuplicateLabel": "Already imported",
+  "receiptUncertainLabel": "Total does not match",
+  "receiptEmptyLabel": "No items found",
+  "receiptKeepNameLabel": "Keep name"
 }

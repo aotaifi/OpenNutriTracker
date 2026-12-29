@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:http/http.dart' as http;
@@ -13,6 +12,10 @@ import 'package:opennutritracker/features/pantry/data/pantry_store.dart';
 import 'package:opennutritracker/features/pantry/data/sheet_client.dart';
 import 'package:opennutritracker/features/pantry/domain/pantry_service.dart';
 import 'package:opennutritracker/features/pantry/domain/pantry_snapshot.dart';
+import 'package:opennutritracker/features/pantry/domain/receipt_import.dart';
+import 'package:opennutritracker/features/pantry/domain/receipt_matcher.dart';
+
+import 'memory_secure_storage.dart';
 
 const _token = 'test-token';
 const _rice = '4000000000001';
@@ -23,6 +26,7 @@ const _milk = '4000000000002';
 class FakeAppsScript {
   final scans = <Map<String, dynamic>>[];
   final cooked = <Map<String, dynamic>>[];
+  final bons = <Map<String, dynamic>>[];
   final snapshots = <Map<String, dynamic>>[];
   final _results = <String>[];
   late final HttpServer _server;
@@ -51,7 +55,8 @@ class FakeAppsScript {
   Map<String, dynamic> handle(Map req) {
     if (req['token'] != _token) return {'ok': false, 'error': 'token'};
     Map<String, dynamic> append(List<Map<String, dynamic>> rows, Map row) {
-      final duplicate = rows.any((r) => r['id'] == row['id']);
+      final id = row['id'] ?? row['fingerprint'];
+      final duplicate = rows.any((r) => (r['id'] ?? r['fingerprint']) == id);
       if (!duplicate) rows.add(Map<String, dynamic>.from(row));
       return {'ok': true, 'duplicate': duplicate};
     }
@@ -61,6 +66,15 @@ class FakeAppsScript {
         return append(scans, req['event'] as Map);
       case 'cooked':
         return append(cooked, req['cook'] as Map);
+      case 'receipt':
+        final bon = req['receipt'] as Map;
+        final result = append(bons, bon);
+        if (result['duplicate'] == false) {
+          for (final e in bon['events'] as List) {
+            append(scans, e as Map);
+          }
+        }
+        return result;
       case 'events':
         final since = req['since'] as Map;
         return {
@@ -74,20 +88,6 @@ class FakeAppsScript {
         return {'ok': true};
     }
     return {'ok': false, 'error': 'action'};
-  }
-}
-
-class _MemoryStorage implements FlutterSecureStorage {
-  final values = <String, String>{};
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) {
-    final key = invocation.namedArguments[#key] as String;
-    if (invocation.memberName == #write) {
-      values[key] = invocation.namedArguments[#value] as String;
-      return Future<void>.value();
-    }
-    return Future<String?>.value(values[key]);
   }
 }
 
@@ -134,15 +134,17 @@ void main() {
   late Directory dir;
   late FakeAppsScript sheet;
   late http.Client client;
+  late PantryStore lastStore;
   var phones = 0;
 
   /// A fresh install: its own box, the same sheet.
   Future<PantryService> install({String me = 'Ali'}) async {
     final store = PantryStore(
       await Hive.openBox<String>('pantry${phones++}'),
-      _MemoryStorage(),
+      MemorySecureStorage(),
     );
     await store.writeSheet(sheet.url.toString(), _token);
+    lastStore = store;
     return PantryService(
       store,
       client,
@@ -264,6 +266,32 @@ void main() {
       expect(sheet.snapshots, hasLength(sent));
     },
   );
+
+  test('a receipt reaches the sheet once and a reinstall sees it', () async {
+    final receipt = File(
+      'test/fixtures/store_prices/ocr/rewe.txt',
+    ).readAsStringSync();
+    ReceiptImport importer() => ReceiptImport(
+      lastStore,
+      ReceiptMatcher(lastStore, (_, _) async => const []),
+      () => 'Ali',
+    );
+    final phone = await install();
+    final draft = await importer().read(receipt);
+    expect(await importer().apply(draft), 5);
+    await phone.sync();
+    await phone.sync();
+    expect(sheet.bons, hasLength(1));
+    expect(sheet.scans, hasLength(5));
+    expect(phone.inventory().map((i) => i.name), contains('BANANE'));
+
+    final reinstalled = await install();
+    await reinstalled.sync();
+    final again = await importer().read(receipt);
+    expect(again.duplicate, isTrue);
+    expect(await importer().apply(again), isNull);
+    expect(reinstalled.inventory().fold<double>(0, (s, i) => s + i.amount), 5);
+  });
 
   test('a wrong token is an auth error', () async {
     await expectLater(

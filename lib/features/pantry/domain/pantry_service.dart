@@ -48,8 +48,8 @@ class PantryService {
           packs: packs,
         ),
     ]..sort(
-      (a, b) => (a.product?.name ?? '~${a.barcode}').toLowerCase().compareTo(
-        (b.product?.name ?? '~${b.barcode}').toLowerCase(),
+      (a, b) => (a.name ?? '~${a.barcode}').toLowerCase().compareTo(
+        (b.name ?? '~${b.barcode}').toLowerCase(),
       ),
     );
   }
@@ -122,6 +122,10 @@ class PantryService {
       return false;
     }
     final client = SheetClient(Uri.parse(sheet.url), sheet.token, _http);
+    for (final receipt in _store.pendingReceipts) {
+      await client.call('receipt', {'receipt': receipt});
+      await _store.markSent('receipt:${receipt['fingerprint']}');
+    }
     for (final event in _store.pendingEvents) {
       await client.call('scan', {'event': event.toJson()});
       await _store.markSent(event.id);
@@ -175,7 +179,7 @@ class PantryService {
   /// again next time, one that found nothing is not.
   Future<void> _resolveProducts() async {
     for (final barcode in {for (final e in _store.events) e.barcode}) {
-      if (_store.hasProduct(barcode)) continue;
+      if (_store.hasProduct(barcode) || !_digits.hasMatch(barcode)) continue;
       try {
         await _store.putProduct(barcode, await _lookup(barcode));
       } catch (_) {
@@ -188,6 +192,8 @@ class PantryService {
     barcode,
     (_store.product(barcode) ?? const PantryProduct()).withName(name),
   );
+
+  static final _digits = RegExp(r'^\d+$');
 
   /// Stable across runs, unlike [String.hashCode].
   static String fnv1a(String text) {

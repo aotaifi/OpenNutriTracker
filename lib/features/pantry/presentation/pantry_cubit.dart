@@ -10,6 +10,8 @@ import 'package:opennutritracker/features/pantry/data/pantry_store.dart';
 import 'package:opennutritracker/features/pantry/data/sheet_client.dart';
 import 'package:opennutritracker/features/pantry/domain/pantry_inventory.dart';
 import 'package:opennutritracker/features/pantry/domain/pantry_service.dart';
+import 'package:opennutritracker/features/pantry/domain/receipt_import.dart';
+import 'package:opennutritracker/features/pantry/domain/receipt_ocr.dart';
 
 class PantryState extends Equatable {
   final List<PantryItem> items;
@@ -37,12 +39,15 @@ class PantryCubit extends Cubit<PantryState> {
 
   final PantryService _pantry;
   final PantryStore _store;
+  final ReceiptImport receipts;
+  final ReceiptOcr _ocr;
   Future<void>? _running;
   bool _again = false;
   bool _againFull = false;
   AppLifecycleListener? _resumes;
 
-  PantryCubit(this._pantry, this._store) : super(const PantryState());
+  PantryCubit(this._pantry, this._store, this.receipts, this._ocr)
+    : super(const PantryState());
 
   void start() {
     _resumes ??= AppLifecycleListener(onResume: () => unawaited(sync()));
@@ -118,6 +123,20 @@ class PantryCubit extends Cubit<PantryState> {
     if (barcode == null || barcode.isEmpty) return;
     await _store.putProduct(barcode, pantryProductOf(meal));
     await record(barcode, add: true);
+  }
+
+  /// Reads a receipt photo on the device.
+  Future<ReceiptDraft> readReceipt(String imagePath) async =>
+      receipts.read(ReceiptLayout.text(await _ocr.read(imagePath)));
+
+  /// Adds the ticked lines; null when the receipt was imported before.
+  Future<int?> applyReceipt(ReceiptDraft draft) async {
+    final added = await receipts.apply(draft);
+    if (added != null) {
+      await _emit(running: true);
+      unawaited(sync());
+    }
+    return added;
   }
 
   List<String> namesOf(PantryCook cook) => [

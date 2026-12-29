@@ -30,8 +30,8 @@ class PantryEvent extends Equatable {
     this.owner = '',
   });
 
-  /// Manual adds in the app are never filtered as scanner bounce.
-  bool get fromApp => device.startsWith('app-');
+  /// Adds in the app and from receipts are never scanner bounce.
+  bool get fromApp => device.startsWith('app-') || device.startsWith('bon-');
 
   Map<String, dynamic> toJson() => {
     'schema': schema,
@@ -275,6 +275,13 @@ class PantryItem extends Equatable {
   final List<double> packs;
 
   const PantryItem({required this.barcode, this.product, required this.packs});
+
+  /// The product name, or the receipt name of a `bon:` key.
+  String? get name =>
+      product?.name ??
+      (barcode.startsWith('bon:')
+          ? barcode.substring(4).replaceAll('_', ' ')
+          : null);
 
   /// Packs left, e.g. 1.5.
   double get amount => packs.fold(0, (sum, p) => sum + p);

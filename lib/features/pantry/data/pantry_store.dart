@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:hive_ce_flutter/hive_flutter.dart';
 import 'package:opennutritracker/features/pantry/domain/pantry_inventory.dart';
+import 'package:opennutritracker/features/pantry/domain/receipt_matcher.dart';
 import 'package:uuid/uuid.dart';
 
 /// Pantry cache and outbox in one encrypted box of strings, keyed by
@@ -78,6 +79,43 @@ class PantryStore {
 
   Future<void> markSent(String id) => _box.delete('pending:$id');
 
+  /// Keeps a receipt and its add events; both go to the sheet in one
+  /// request.
+  Future<void> addOwnReceipt(
+    Map<String, dynamic> receipt,
+    List<PantryEvent> events,
+  ) async {
+    final fingerprint = receipt['fingerprint'] as String;
+    await _box.putAll({
+      for (final e in events) 'scan:${e.id}': jsonEncode(e.toJson()),
+      'receipt:$fingerprint': jsonEncode(receipt),
+      'pending:receipt:$fingerprint': '',
+    });
+  }
+
+  List<Map<String, dynamic>> get pendingReceipts => [
+    for (final key in _box.keys.cast<String>())
+      if (key.startsWith('pending:receipt:'))
+        jsonDecode(_box.get(key.substring('pending:'.length))!)
+            as Map<String, dynamic>,
+  ];
+
+  /// Imported here, or its events came from the sheet.
+  bool isReceiptImported(String fingerprint) =>
+      _box.containsKey('receipt:$fingerprint') ||
+      _box.keys.any((k) => '$k'.startsWith('scan:$fingerprint-'));
+
+  /// The product confirmed for a receipt name at a store.
+  ProductMatch? learned(String store, String receiptName) {
+    final raw = _box.get('learn:$store|$receiptName');
+    return raw == null
+        ? null
+        : ProductMatch.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+  }
+
+  Future<void> learn(String store, String receiptName, ProductMatch match) =>
+      _box.put('learn:$store|$receiptName', jsonEncode(match.toJson()));
+
   /// Stores what the sheet returned. With [replace] everything not
   /// pending is dropped first, so rows deleted in the sheet go away.
   Future<void> putRemote(
@@ -91,7 +129,8 @@ class PantryStore {
       await _box.deleteAll([
         for (final key in _box.keys.cast<String>())
           if ((key.startsWith('scan:') || key.startsWith('cook:')) &&
-              !_box.containsKey('pending:${key.substring(5)}'))
+              !_box.containsKey('pending:${key.substring(5)}') &&
+              !_receiptPending(key))
             key,
       ]);
     }
@@ -101,6 +140,14 @@ class PantryStore {
       'rows:scans': '$scanRows',
       'rows:cooked': '$cookRows',
     });
+  }
+
+  /// A receipt event whose receipt is not in the sheet yet.
+  bool _receiptPending(String key) {
+    final dash = key.lastIndexOf('-');
+    return key.startsWith('scan:') &&
+        dash > 5 &&
+        _box.containsKey('pending:receipt:${key.substring(5, dash)}');
   }
 
   /// Rows of the "Scans" and "Gekocht" sheets read so far.

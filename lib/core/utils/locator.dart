@@ -178,6 +178,12 @@ import 'package:opennutritracker/features/pantry/data/pantry_snapshot_source.dar
 import 'package:opennutritracker/features/pantry/domain/pantry_service.dart';
 import 'package:opennutritracker/features/pantry/presentation/pantry_cubit.dart';
 import 'package:opennutritracker/features/scanner/data/product_not_found_exception.dart';
+import 'package:opennutritracker/features/pantry/data/mlkit_receipt_ocr.dart';
+import 'package:opennutritracker/features/pantry/domain/pantry_inventory.dart';
+import 'package:opennutritracker/features/pantry/domain/receipt_import.dart';
+import 'package:opennutritracker/features/pantry/domain/receipt_matcher.dart';
+import 'package:opennutritracker/features/store_prices/domain/entity/package_size.dart';
+import 'package:opennutritracker/features/store_prices/domain/entity/store_product_entity.dart';
 
 final locator = GetIt.instance;
 
@@ -795,7 +801,45 @@ Future<void> initLocator() async {
       () => locator<ShareSyncStore>().members.myName,
     ),
   );
-  locator.registerLazySingleton(() => PantryCubit(locator(), locator()));
+  locator.registerLazySingleton(
+    () => ReceiptImport(
+      locator(),
+      ReceiptMatcher(locator(), (query, store) async {
+        final hits = <ProductMatch>[];
+        if (store == 'aldi') {
+          final aldi = await locator<SearchStoreProductsUseCase>()
+              .search(StoreEntity.aldiSued, query)
+              .catchError((_) => <StoreProductEntity>[]);
+          for (final p in aldi) {
+            final size = PackageSize.tryParse(p.sellingSizeText);
+            hits.add(
+              ProductMatch(
+                'aldi:${p.productId}',
+                PantryProduct(
+                  name: p.name,
+                  packGrams: size?.dimension == QuantityDimension.piece
+                      ? null
+                      : size?.baseAmount,
+                ),
+              ),
+            );
+          }
+        }
+        for (final meal in await locator<ProductsRepository>()
+            .getOFFProductsByString(query)) {
+          final code = meal.code?.trim();
+          if (code != null && code.isNotEmpty) {
+            hits.add(ProductMatch(code, pantryProductOf(meal)));
+          }
+        }
+        return hits;
+      }),
+      () => locator<ShareSyncStore>().members.myName,
+    ),
+  );
+  locator.registerLazySingleton(
+    () => PantryCubit(locator(), locator(), locator(), MlKitReceiptOcr()),
+  );
 
   // Voice commands
   locator.registerLazySingleton(

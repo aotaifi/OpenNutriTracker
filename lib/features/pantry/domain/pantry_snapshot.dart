@@ -21,7 +21,7 @@ abstract final class PantrySnapshot {
     final inStock = {for (final i in inventory) i.barcode};
     final stockNames = {
       for (final i in inventory)
-        if (i.product?.name case final name?) name.toLowerCase(),
+        if (i.name case final name?) name.toLowerCase(),
     };
     bool have(RecipeEntity r, int i) {
       final meal = r.ingredients[i].snapshotMeal;
@@ -34,7 +34,7 @@ abstract final class PantrySnapshot {
       'inventory': [
         for (final item in inventory)
           {
-            'name': item.product?.name ?? '',
+            'name': item.name ?? '',
             'barcode': item.barcode,
             'packs': _round(item.amount),
             'packGrams': item.product?.packGrams,
