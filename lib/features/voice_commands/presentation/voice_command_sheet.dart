@@ -15,6 +15,7 @@ import 'package:opennutritracker/core/utils/meal_type_suggester.dart';
 import 'package:opennutritracker/core/utils/navigation_options.dart';
 import 'package:opennutritracker/features/add_meal/data/voice/speech_to_text_dictation_service.dart';
 import 'package:opennutritracker/features/add_meal/presentation/add_meal_type.dart';
+import 'package:opennutritracker/features/add_meal/presentation/screens/bulk_add_screen.dart';
 import 'package:opennutritracker/features/diary/presentation/bloc/calendar_day_bloc.dart';
 import 'package:opennutritracker/features/diary/presentation/bloc/diary_bloc.dart';
 import 'package:opennutritracker/features/home/presentation/bloc/home_bloc.dart';
@@ -37,7 +38,14 @@ class VoiceCommandSheet extends StatefulWidget {
   /// Takes logged entries back out of the diary.
   final Future<void> Function(List<IntakeEntity> intakes) undo;
 
-  const VoiceCommandSheet({super.key, required this.cubit, required this.undo});
+  final bool usesImperialUnits;
+
+  const VoiceCommandSheet({
+    super.key,
+    required this.cubit,
+    required this.undo,
+    this.usesImperialUnits = false,
+  });
 
   /// Opens the sheet and starts listening.
   static Future<void> show(BuildContext context) async {
@@ -76,6 +84,7 @@ class VoiceCommandSheet extends StatefulWidget {
       useSafeArea: true,
       builder: (_) => VoiceCommandSheet(
         cubit: cubit,
+        usesImperialUnits: config.usesImperialUnits,
         undo: (intakes) async {
           final calendar = locator<CalendarDayBloc>();
           for (final intake in intakes) {
@@ -139,6 +148,19 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
             ),
           ),
         );
+      case VoiceFoods(:final foods, :final day, :final type):
+        // The food screen's review is the confirmation step.
+        Navigator.of(context)
+          ..pop()
+          ..pushNamed(
+            NavigationOptions.bulkAddRoute,
+            arguments: BulkAddScreenArguments(
+              type,
+              day,
+              widget.usesImperialUnits,
+              initialText: foods,
+            ),
+          );
       case VoiceShoppingList(:final recipes, :final unknown)
           when recipes.isNotEmpty:
         _openShoppingList(recipes);
@@ -196,7 +218,7 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
               onLog: _cubit.logRecipe,
               onShoppingList: (recipe) => _openShoppingList([recipe]),
             ),
-            VoiceLogged() => const SizedBox.shrink(),
+            VoiceLogged() || VoiceFoods() => const SizedBox.shrink(),
           },
         ),
       ),

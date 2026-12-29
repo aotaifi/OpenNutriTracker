@@ -246,12 +246,69 @@ void main() {
     });
   });
 
+  group('foods', () {
+    String foods(String t) => (_parse(t) as LogFoodsIntent).foods;
+
+    test('an amount after a comma joins its food', () {
+      expect(foods('Banane, 150 Gramm'), 'banane 150 g');
+    });
+
+    test('number words, units and fillers', () {
+      expect(
+        foods('Ich habe heute eine Banane und 200 Gramm Joghurt gegessen'),
+        '1 banane, 200 g joghurt',
+      );
+      expect(foods('zwei Eier und 1,5 Liter Milch'), '2 eier, 1,5 l milch');
+      expect(
+        foods('I ate a banana and 30 grams of nuts'),
+        '1 banana, 30 g of nuts',
+      );
+    });
+
+    test('halves, trailing and leading amounts, portions', () {
+      expect(foods('Ich hatte eine halbe Banane'), '0.5 banane');
+      expect(foods('half a banana'), '0.5 banana');
+      expect(foods('Eier, zwei'), 'eier 2');
+      expect(foods('200 Gramm, Joghurt gegessen'), '200 g joghurt');
+      expect(foods('Ich hatte 2 Portionen Reis'), '2 reis');
+    });
+
+    test('questions and other commands are not foods', () {
+      for (final text in [
+        'Wie viele Kalorien hat eine Banane',
+        'Stell einen Timer auf 5 Minuten',
+        'Ich hatte heute Stress',
+      ]) {
+        expect(_parse(text, const []), isA<UnknownIntent>(), reason: text);
+      }
+    });
+
+    test('umlauts are kept for the search', () {
+      expect(foods('50 Gramm Käse'), '50 g käse');
+    });
+
+    test('day and slot are read', () {
+      final intent =
+          _parse('gestern zum Frühstück 100 g Haferflocken') as LogFoodsIntent;
+      expect(intent.foods, '100 g haferflocken');
+      expect(intent.dayOffset, -1);
+      expect(intent.slot, VoiceMealSlot.breakfast);
+    });
+
+    test('a recipe name without recipes is a food once eaten', () {
+      expect(
+        (_parse('Chicken Tikka gegessen', const []) as LogFoodsIntent).foods,
+        'chicken tikka',
+      );
+    });
+  });
+
   group('unknown', () {
     test('empty and unrelated transcripts', () {
       expect(_parse(''), isA<UnknownIntent>());
       expect(_parse('   '), isA<UnknownIntent>());
       expect(_parse('Wie wird das Wetter morgen'), isA<UnknownIntent>());
-      expect(_parse('Chicken Tikka gegessen', const []), isA<UnknownIntent>());
+      expect(_parse('Banane Apfel Birne', const []), isA<UnknownIntent>());
     });
   });
 

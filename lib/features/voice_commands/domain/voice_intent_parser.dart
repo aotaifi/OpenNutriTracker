@@ -110,9 +110,19 @@ class VoiceIntentParser {
             : AmbiguousMealItem(words.join(' '), candidates, portions: amount),
       );
     }
-    // Words that resemble no recipe at all are not a meal command.
+    // Words that resemble no recipe at all are foods, when something says
+    // so (an amount or "gegessen"), or not a meal command.
     if (meals.every((m) => m is AmbiguousMealItem && m.candidates.isEmpty)) {
-      return UnknownIntent(transcript);
+      final foods = _eaten.hasMatch(folded) && !_notFood.hasMatch(folded)
+          ? _foodText(transcript)
+          : '';
+      if (foods.isEmpty) return UnknownIntent(transcript);
+      return LogFoodsIntent(
+        transcript,
+        foods: foods,
+        dayOffset: day,
+        slot: slot,
+      );
     }
     if (meals.length == 1 && meals.single is RecipeMealItem) {
       final item = meals.single as RecipeMealItem;
@@ -262,6 +272,86 @@ class VoiceIntentParser {
 
   static List<String> _contentWords(String segment) =>
       _words(segment).where((w) => !_fillers.contains(w)).toList();
+
+  // --- Free foods ------------------------------------------------------------
+
+  /// An amount or an eating verb: what tells a food from small talk.
+  static final _eaten = RegExp(
+    r'\b(?:gegessen|gefruehstueckt|getrunken|ate|eaten|drank)\b'
+    r'|\d|\b(?:zwei|drei|vier|fuenf|halbe|two|three|half)\b'
+    r'|\b(?:ein|eine|einen|one)\s+[a-z]',
+  );
+
+  /// Questions and other commands that happen to contain an amount.
+  static final _notFood = RegExp(
+    r'^(?:wie|was|wann|wo|warum|welche\w*|how|what|when|where|why|which)\b'
+    r'|\b(?:timer|wecker|erinner\w*|remind\w*|minuten?|stunden?|minutes?|'
+    r'hours?|kalorien|calories)\b',
+  );
+
+  /// Words a portion count brings along ("2 Portionen Reis" is "2 reis").
+  static const _portionWords = {
+    'portion', 'portionen', 'portions', 'serving', 'servings', 'teller', //
+    'plate', 'plates',
+  };
+
+  static const _units = {
+    'g': 'g', 'gr': 'g', 'gramm': 'g', 'gram': 'g', 'grams': 'g', //
+    'kg': 'kg', 'kilo': 'kg', 'kilogramm': 'kg', 'kilogram': 'kg',
+    'kilograms': 'kg', 'ml': 'ml', 'milliliter': 'ml', 'millilitre': 'ml',
+    'milliliters': 'ml', 'millilitres': 'ml', 'l': 'l', 'liter': 'l',
+    'litre': 'l', 'liters': 'l', 'litres': 'l',
+  };
+
+  static final _amountOnly = RegExp(r'^\d+(?:[.,]\d+)?(?: (?:g|kg|ml|l))?$');
+
+  /// [transcript] as input for `parseMealText`: one item per segment,
+  /// fillers dropped, number words as digits and unit words as symbols.
+  /// A segment that is only an amount ("Banane, 150 Gramm") joins the food
+  /// before it. Keeps umlauts, which the food search needs.
+  static String _foodText(String transcript) {
+    final items = <String>[];
+    // An amount said before its food ("200 Gramm, Joghurt").
+    String? pending;
+    for (final segment in _segments(_normalize(transcript))) {
+      final words = segment
+          // "eine halbe Banane", "half a banana": one number, not two.
+          .replaceAll(RegExp(r'\b(?:eine?n?|a) (?:halbe?|half)\b'), '0.5')
+          .replaceAll(RegExp(r'\bhalf an?\b'), '0.5')
+          .split(' ');
+      final kept = <String>[];
+      for (final (i, word) in words.indexed) {
+        final folded = _fold(word);
+        final number = _numbers[folded];
+        final next = i + 1 < words.length ? _fold(words[i + 1]) : null;
+        if (number != null && !_fillers.contains(next ?? folded)) {
+          kept.add(number % 1 == 0 ? '${number.toInt()}' : '$number');
+        } else if (_units[folded] case final unit?) {
+          kept.add(unit);
+        } else if (!_fillers.contains(folded) &&
+            !_portionWords.contains(folded) &&
+            _words(word).isNotEmpty) {
+          kept.add(word);
+        }
+      }
+      var text = kept.join(' ');
+      if (text.isEmpty) continue;
+      if (_amountOnly.hasMatch(text)) {
+        if (items.isNotEmpty) {
+          items.last = '${items.last} $text';
+        } else {
+          pending = text;
+        }
+        continue;
+      }
+      if (pending != null) {
+        text = '$pending $text';
+        pending = null;
+      }
+      items.add(text);
+    }
+    return items.join(', ');
+  }
 
   // --- Recipe matching ------------------------------------------------------
 

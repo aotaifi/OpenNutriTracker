@@ -88,6 +88,18 @@ class VoiceShoppingList extends VoiceCommandState {
   List<Object?> get props => [recipes, unknown];
 }
 
+/// Foods for the food search and its review screen.
+class VoiceFoods extends VoiceCommandState {
+  final String foods;
+  final DateTime day;
+  final IntakeTypeEntity type;
+
+  const VoiceFoods(this.foods, this.day, this.type);
+
+  @override
+  List<Object?> get props => [foods, day, type];
+}
+
 class VoiceLogged extends VoiceCommandState {
   final List<IntakeEntity> intakes;
 
@@ -212,6 +224,8 @@ class VoiceCommandCubit extends Cubit<VoiceCommandState> {
             for (final m in recipes) byId[m.recipe.id]!,
           ], items),
         );
+      case LogFoodsIntent(:final foods, :final slot):
+        emit(VoiceFoods(foods, day, _type(slot)));
       case UnknownIntent():
         emit(VoiceNotUnderstood(transcript));
     }
@@ -282,7 +296,8 @@ class VoiceCommandCubit extends Cubit<VoiceCommandState> {
 
   static int _dayOffset(VoiceIntent intent) => switch (intent) {
     LogCookedIntent(:final dayOffset) ||
-    LogMealsIntent(:final dayOffset) => dayOffset,
+    LogMealsIntent(:final dayOffset) ||
+    LogFoodsIntent(:final dayOffset) => dayOffset,
     _ => 0,
   };
 

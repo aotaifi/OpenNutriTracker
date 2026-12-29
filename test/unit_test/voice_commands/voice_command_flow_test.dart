@@ -234,6 +234,19 @@ void main() {
     );
   });
 
+  test('foods go to the food search, for the day and meal said', () async {
+    final h = _Harness();
+    expect(
+      await h.say('gestern abend Banane, 150 Gramm'),
+      VoiceFoods(
+        'banane 150 g',
+        DateTime(2026, 12, 27, 19),
+        IntakeTypeEntity.dinner,
+      ),
+    );
+    expect(h.logged, isEmpty);
+  });
+
   test('nothing heard and unknown commands', () async {
     final h = _Harness();
     expect(await h.say(''), const VoiceNotUnderstood(''));
