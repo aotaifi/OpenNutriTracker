@@ -1,0 +1,14 @@
+EDEKA Muster
+Musterweg 5
+EUR
+BIO HAFERFLOCKEN  l,29 A
+GURKEN  1,98 A
+2 X 0,99
+BANANEN
+0.512 kg x 2,99 EUR/kg  1,53 A
+COUPON 10%  -0,13 A
+---------------
+Posten: 4
+SUMME EUR  4,67
+Geg. EC-Cash  EUR 4,67
+29.12.2026 18:31 Bon 1234

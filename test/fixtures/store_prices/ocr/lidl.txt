@@ -1,0 +1,16 @@
+LIDL
+Lidl Dienstleistung GmbH & Co. KG
+EUR
+Spaghetti  0,99 A
+Tomaten passiert  O,65 A
+Gouda jung  229 A
+Mineralwasser 6x1,5l  1,74 A
+Pfand 6x0,25  1,50 B
+Preisvorteil  -0,30 A
+Gurke0,69 A
+--------
+zu zahlen  7,56
+Kartenzahlung  7,56
+MwSt-Satz Netto MwSt Brutto
+A 7% 5,05 0,35 5,40
+29.12.26 12:05

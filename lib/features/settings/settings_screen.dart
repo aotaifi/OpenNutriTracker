@@ -55,6 +55,7 @@ import 'package:opennutritracker/features/settings/presentation/widgets/settings
 import 'package:opennutritracker/features/settings/presentation/support/support_screen.dart';
 import 'package:opennutritracker/features/sync/presentation/share_settings_screen.dart';
 import 'package:opennutritracker/features/voice_commands/presentation/voice_settings_screen.dart';
+import 'package:opennutritracker/features/pantry/presentation/sheet_settings_screen.dart';
 
 /// What the settings route was opened *for*.
 ///
@@ -592,6 +593,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       onTap: () => _openAiAssistDialog(context),
                     ),
                   ShareSyncSettingsTile(palette: palette),
+                  SheetSettingsTile(palette: palette),
                   SettingsTile(
                     identifier: 'settings-voice-commands',
                     palette: palette,

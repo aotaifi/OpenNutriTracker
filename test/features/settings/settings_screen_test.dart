@@ -28,6 +28,7 @@ import 'package:opennutritracker/features/sync/presentation/share_sync_cubit.dar
 import '../../helpers/fake_tip_store.dart';
 import '../../helpers/test_l10n.dart';
 import '../../helpers/fake_share_sync_cubit.dart';
+import 'package:opennutritracker/features/pantry/presentation/pantry_cubit.dart';
 
 /// A loaded settings screen without the config box behind it.
 ///
@@ -188,6 +189,7 @@ void _register({FlutterSecureStorage? storage}) {
   getIt.registerSingleton<CalendarDayBloc>(_FakeCalendarDayBloc());
   getIt.registerSingleton<TrendsBloc>(_FakeTrendsBloc());
   getIt.registerSingleton<ShareSyncCubit>(FakeShareSyncCubit());
+  getIt.registerSingleton<PantryCubit>(FakePantryCubit());
   final credentials = AiCredentialStorage(storage ?? _EmptyStorage());
   getIt.registerSingleton<AiCredentialStorage>(credentials);
   getIt.registerSingleton<AiEndpointProbeRunner>(

@@ -22,6 +22,7 @@ import 'package:opennutritracker/features/sync/presentation/share_sync_cubit.dar
 
 import '../../helpers/test_l10n.dart';
 import '../../helpers/fake_share_sync_cubit.dart';
+import 'package:opennutritracker/features/pantry/presentation/pantry_cubit.dart';
 
 /// Records what the screen asks of each bloc, in one shared log.
 final List<String> _log = [];
@@ -103,6 +104,7 @@ void main() {
     getIt.registerSingleton<CalendarDayBloc>(_CalendarDayBloc());
     getIt.registerSingleton<TrendsBloc>(_TrendsBloc());
     getIt.registerSingleton<ShareSyncCubit>(FakeShareSyncCubit());
+    getIt.registerSingleton<PantryCubit>(FakePantryCubit());
     final credentials = AiCredentialStorage(_EmptyStorage());
     getIt.registerSingleton<AiCredentialStorage>(credentials);
     getIt.registerSingleton<AiEndpointProbeRunner>(
