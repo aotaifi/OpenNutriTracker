@@ -7,7 +7,11 @@ const path = require('path');
 const vm = require('vm');
 
 // Copies values out of the script's realm, so deepStrictEqual compares them.
-const plain = (v) => JSON.parse(JSON.stringify(v));
+// Like Sheets: digit-only strings become numbers unless ' marks them as
+// text. (Formula-like text keeps its ' here, so tests can see the escape.)
+const cell = (v) => typeof v !== 'string' ? v
+  : /^'[\d.,:\/\-]+$/.test(v) ? v.slice(1) : /^-?\d+(\.\d+)?$/.test(v) ? Number(v) : v;
+const plain = (v) => JSON.parse(JSON.stringify(v), (_, x) => cell(x));
 
 function mockSheet() {
   const cells = [];

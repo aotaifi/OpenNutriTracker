@@ -89,7 +89,9 @@ function cell_(v) {
   if (v === undefined || v === null) return '';
   if (typeof v === 'number' || typeof v === 'boolean') return v;
   var s = typeof v === 'string' ? v : JSON.stringify(v);
-  return /^[=+\-@\s]/.test(s) ? "'" + s : s;
+  // Also force digit-only strings (barcodes, dates) to stay text: Sheets
+  // would turn "0012345678905" into a number and drop the zeros.
+  return /^[=+\-@\s]|^[\d.,:\/\-]+$/.test(s) ? "'" + s : s;
 }
 
 function row_(values) {
@@ -99,7 +101,7 @@ function row_(values) {
 // What [cell_] escaped, as it was sent.
 function plain_(v) {
   var s = String(v);
-  return /^'[=+\-@\s]/.test(s) ? s.substring(1) : s;
+  return /^'([=+\-@\s]|[\d.,:\/\-]+$)/.test(s) ? s.substring(1) : s;
 }
 
 function text_(v, max) {
