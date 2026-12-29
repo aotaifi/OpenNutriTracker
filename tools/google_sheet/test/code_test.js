@@ -11,15 +11,17 @@ const plain = (v) => JSON.parse(JSON.stringify(v));
 
 function mockSheet() {
   const cells = [];
+  const formats = [];
   return {
     cells,
+    formats,
     getMaxRows: () => 1000,
     getLastRow: () => cells.length,
     getLastColumn: () => cells.reduce((w, r) => Math.max(w, r.length), 0),
     appendRow: (row) => cells.push(plain(row)),
     clearContents: () => cells.splice(0, cells.length),
     getRange: (row, col, rows, cols) => ({
-      setNumberFormat: () => {},
+      setNumberFormat: (format) => formats.push([row, col, rows, cols, format]),
       getValues: () =>
         cells.slice(row - 1, row - 1 + rows).map((r) =>
           Array.from({ length: cols }, (_, i) => (r[col - 1 + i] === undefined ? '' : r[col - 1 + i]))),
@@ -130,6 +132,31 @@ const tests = {
     assert.deepStrictEqual(sheets.Plan.cells[0], ['Ziel kcal', 2200, '']);
     assert.deepStrictEqual(sheets.Plan.cells[6], ['2026-12-30', 'Ali', 'Curry']);
     assert.strictEqual(sheets.Info.cells[0][1], '2026-12-29T12:00:00Z');
+  },
+  'stores formula-like text as text and rejects odd barcodes'() {
+    const { post, sheets } = load();
+    const bad = { ...event(1), barcode: '=IMPORTXML("https://x.example","//a")' };
+    assert.deepStrictEqual(post({ token: 'secret-token', action: 'scan', event: bad }),
+      { ok: false, error: 'event' });
+    const owner = { ...event(2), owner: '=HYPERLINK("x")' };
+    assert.strictEqual(post({ token: 'secret-token', action: 'scan', event: owner }).ok, true);
+    assert.strictEqual(sheets.Scans.cells[1][6], "'=HYPERLINK(\"x\")");
+    const read = post({ token: 'secret-token', action: 'events', since: {} });
+    assert.strictEqual(read.scans[0].owner, '=HYPERLINK("x")');
+    assert.strictEqual(post({ token: 'secret-token', action: 'scan', event: owner }).duplicate, true);
+
+    post({
+      token: 'secret-token', action: 'snapshot',
+      inventory: [{ name: '=IMPORTXML("https://x.example","//a")', barcode: '0400', packs: 1 }],
+      recipes: [{ name: '+cmd', ingredients: ['@x 1 g'], missing: ['-y'] }],
+      plan: { days: [{ date: '2026-12-30', cook: '\tAli', recipes: [] }] },
+    });
+    assert.strictEqual(sheets.Vorrat.cells[1][0], '\'=IMPORTXML("https://x.example","//a")');
+    assert.strictEqual(sheets.Vorrat.cells[1][1], '0400');
+    assert.deepStrictEqual(sheets.Vorrat.formats, [[1, 2, 2, 1, '@']]);
+    assert.deepStrictEqual(sheets.Rezepte.cells[1].slice(0, 1).concat(sheets.Rezepte.cells[1].slice(5)),
+      ["'+cmd", "'@x 1 g", "'-y"]);
+    assert.strictEqual(sheets.Plan.cells[6][1], "'\tAli");
   },
   'refuses unknown actions and answers GET with nothing'() {
     const { post, context } = load();

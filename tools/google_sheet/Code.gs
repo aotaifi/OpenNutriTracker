@@ -77,21 +77,38 @@ function same_(a, b) {
   return diff === 0;
 }
 
+// Strings starting like a formula are stored as text: product and recipe
+// names come from public databases and must never run in the sheet.
+function cell_(v) {
+  return typeof v === 'string' && /^[=+\-@\t\r]/.test(v) ? "'" + v : v;
+}
+
+function row_(values) {
+  return values.map(cell_);
+}
+
+// What [cell_] escaped, as it was sent.
+function plain_(v) {
+  var s = String(v);
+  return /^'[=+\-@\t\r]/.test(s) ? s.substring(1) : s;
+}
+
 function text_(v, max) {
   return (typeof v === 'string' || typeof v === 'number') &&
     String(v).length > 0 && String(v).length <= max;
 }
 
 function scan_(ev) {
-  if (!ev || !text_(ev.id, 100) || !text_(ev.barcode, 64) || !text_(ev.at, 40) ||
+  if (!ev || !text_(ev.id, 100) || !/^[0-9A-Za-z\-_.:]{1,64}$/.test(String(ev.barcode)) ||
+      !text_(ev.at, 40) ||
       (ev.mode !== 'add' && ev.mode !== 'remove')) {
     return { ok: false, error: 'event' };
   }
   var sheet = log_('Scans', SCANS);
   if (ids_(sheet).indexOf(String(ev.id)) >= 0) return { ok: true, duplicate: true };
-  sheet.appendRow([String(ev.id), String(ev.device || ''), Number(ev.seq) || 0,
+  sheet.appendRow(row_([String(ev.id), String(ev.device || ''), Number(ev.seq) || 0,
     String(ev.at), ev.mode, String(ev.barcode), String(ev.owner || ''),
-    new Date().toISOString()]);
+    new Date().toISOString()]));
   return { ok: true, duplicate: false };
 }
 
@@ -102,8 +119,8 @@ function cooked_(cook) {
   }
   var sheet = log_('Gekocht', COOKED);
   if (ids_(sheet).indexOf(String(cook.id)) >= 0) return { ok: true, duplicate: true };
-  sheet.appendRow([String(cook.id), String(cook.at), String(cook.undoes || ''),
-    JSON.stringify(cook.used), new Date().toISOString()]);
+  sheet.appendRow(row_([String(cook.id), String(cook.at), String(cook.undoes || ''),
+    JSON.stringify(cook.used), new Date().toISOString()]));
   return { ok: true, duplicate: false };
 }
 
@@ -114,13 +131,13 @@ function events_(since) {
     ok: true,
     total: { scans: scans.length, cooked: cooked.length },
     scans: scans.slice(offset_(since.scans)).map(function (r) {
-      return { schema: 1, id: String(r[0]), device: String(r[1]), seq: Number(r[2]),
-        at: String(r[3]), mode: String(r[4]), barcode: String(r[5]), owner: String(r[6]) };
+      return { schema: 1, id: plain_(r[0]), device: plain_(r[1]), seq: Number(r[2]),
+        at: plain_(r[3]), mode: String(r[4]), barcode: plain_(r[5]), owner: plain_(r[6]) };
     }),
     cooked: cooked.slice(offset_(since.cooked)).map(function (r) {
       var used = {};
       try { used = JSON.parse(String(r[3])); } catch (_) {}
-      return { id: String(r[0]), at: String(r[1]), undoes: String(r[2]) || undefined,
+      return { id: plain_(r[0]), at: plain_(r[1]), undoes: plain_(r[2]) || undefined,
         used: used };
     }),
   };
@@ -152,7 +169,8 @@ function snapshot_(req) {
     ['Datum', 'Koch', 'Rezepte']].concat(days.map(function (d) {
     return [d.date, d.cook, join(d.recipes)];
   }));
-  overwrite_('Vorrat', vorrat);
+  // Barcodes as text, so they keep their leading zeros.
+  overwrite_('Vorrat', vorrat, 2);
   overwrite_('Rezepte', rezepte);
   overwrite_('Plan', planRows);
   overwrite_('Info', [['Stand', req.generatedAt], ['Nutzer', req.user],
@@ -186,18 +204,19 @@ function rows_(sheet) {
 }
 
 function ids_(sheet) {
-  return rows_(sheet).map(function (r) { return String(r[0]); });
+  return rows_(sheet).map(function (r) { return plain_(r[0]); });
 }
 
-function overwrite_(name, rows) {
+function overwrite_(name, rows, textColumn) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sheet = ss.getSheetByName(name) || ss.insertSheet(name);
   sheet.clearContents();
   var width = rows.reduce(function (w, r) { return Math.max(w, r.length); }, 1);
   var values = rows.map(function (r) {
     var row = [];
-    for (var i = 0; i < width; i++) row.push(r[i] === undefined || r[i] === null ? '' : r[i]);
+    for (var i = 0; i < width; i++) row.push(r[i] === undefined || r[i] === null ? '' : cell_(r[i]));
     return row;
   });
+  if (textColumn) sheet.getRange(1, textColumn, values.length, 1).setNumberFormat('@');
   sheet.getRange(1, 1, values.length, width).setValues(values);
 }
