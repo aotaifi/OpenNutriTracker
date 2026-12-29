@@ -20,7 +20,7 @@ var INFO =
   'Vorrat: was zu Hause ist (Packungen = übrige Packungen, 0,5 = halb voll). ' +
   'Rezepte: meine Rezepte; "Fehlt" = Zutaten, die nicht im Vorrat sind. ' +
   'Plan: Tagesziele und die Kochtage dieser Woche. ' +
-  'Scans und Gekocht sind Rohdaten der App; bitte nicht bearbeiten.';
+  'Scans, Gekocht und Bons sind Rohdaten der App; bitte nicht bearbeiten.';
 
 function doGet() {
   return ContentService.createTextOutput('');
@@ -82,10 +82,14 @@ function same_(a, b) {
   return diff === 0;
 }
 
-// Strings starting like a formula are stored as text: product and recipe
-// names come from public databases and must never run in the sheet.
+// Strings starting like a formula (or with white space before one) are
+// stored as text: product and recipe names come from public databases and
+// must never run in the sheet. Anything but a number or boolean is text.
 function cell_(v) {
-  return typeof v === 'string' && /^[=+\-@\t\r]/.test(v) ? "'" + v : v;
+  if (v === undefined || v === null) return '';
+  if (typeof v === 'number' || typeof v === 'boolean') return v;
+  var s = typeof v === 'string' ? v : JSON.stringify(v);
+  return /^[=+\-@\s]/.test(s) ? "'" + s : s;
 }
 
 function row_(values) {
@@ -95,7 +99,7 @@ function row_(values) {
 // What [cell_] escaped, as it was sent.
 function plain_(v) {
   var s = String(v);
-  return /^'[=+\-@\t\r]/.test(s) ? s.substring(1) : s;
+  return /^'[=+\-@\s]/.test(s) ? s.substring(1) : s;
 }
 
 function text_(v, max) {
@@ -250,7 +254,7 @@ function overwrite_(name, rows, textColumn) {
   var width = rows.reduce(function (w, r) { return Math.max(w, r.length); }, 1);
   var values = rows.map(function (r) {
     var row = [];
-    for (var i = 0; i < width; i++) row.push(r[i] === undefined || r[i] === null ? '' : cell_(r[i]));
+    for (var i = 0; i < width; i++) row.push(cell_(r[i]));
     return row;
   });
   if (textColumn) sheet.getRange(1, textColumn, values.length, 1).setNumberFormat('@');

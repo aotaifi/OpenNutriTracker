@@ -157,6 +157,14 @@ const tests = {
     assert.deepStrictEqual(sheets.Rezepte.cells[1].slice(0, 1).concat(sheets.Rezepte.cells[1].slice(5)),
       ["'+cmd", "'@x 1 g", "'-y"]);
     assert.strictEqual(sheets.Plan.cells[6][1], "'\tAli");
+
+    post({
+      token: 'secret-token', action: 'snapshot', user: ' =X()',
+      inventory: [{ name: ['=X()'], barcode: '\n=Y()', packs: { f: '=Z()' } }],
+    });
+    assert.deepStrictEqual(sheets.Vorrat.cells[1].slice(0, 3),
+      ['["=X()"]', "'\n=Y()", '{"f":"=Z()"}']);
+    assert.strictEqual(sheets.Info.cells[1][1], "' =X()");
   },
   'imports a receipt once with its events'() {
     const { post, sheets } = load();

@@ -13,7 +13,7 @@ schickt nie das Ernährungstagebuch.
 5. Web-App-URL und Token in der App unter Einstellungen → Google-Tabelle
    eintragen.
 
-Blätter: `Scans` und `Gekocht` (Rohdaten, nicht bearbeiten), `Vorrat`,
+Blätter: `Scans`, `Gekocht` und `Bons` (Rohdaten, nicht bearbeiten), `Vorrat`,
 `Rezepte`, `Plan`, `Info` (bei jeder Synchronisierung neu geschrieben).
 
 Datenschutz: Wer URL und Token kennt, kann Scans anhängen und die Tabellen
