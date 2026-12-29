@@ -113,7 +113,9 @@ class VoiceIntentParser {
     // Words that resemble no recipe at all are foods, when something says
     // so (an amount or "gegessen"), or not a meal command.
     if (meals.every((m) => m is AmbiguousMealItem && m.candidates.isEmpty)) {
-      final foods = _eaten.hasMatch(folded) ? _foodText(transcript) : '';
+      final foods = _eaten.hasMatch(folded) && !_notFood.hasMatch(folded)
+          ? _foodText(transcript)
+          : '';
       if (foods.isEmpty) return UnknownIntent(transcript);
       return LogFoodsIntent(
         transcript,
@@ -275,9 +277,23 @@ class VoiceIntentParser {
 
   /// An amount or an eating verb: what tells a food from small talk.
   static final _eaten = RegExp(
-    r'\d|\b(?:gegessen|gefruehstueckt|getrunken|hatte|ate|eaten|drank|had)\b'
-    r'|\b(?:ein|eine|einen|zwei|drei|vier|fuenf|halbe)\s+[a-z]',
+    r'\b(?:gegessen|gefruehstueckt|getrunken|ate|eaten|drank)\b'
+    r'|\d|\b(?:zwei|drei|vier|fuenf|halbe|two|three|half)\b'
+    r'|\b(?:ein|eine|einen|one)\s+[a-z]',
   );
+
+  /// Questions and other commands that happen to contain an amount.
+  static final _notFood = RegExp(
+    r'^(?:wie|was|wann|wo|warum|welche\w*|how|what|when|where|why|which)\b'
+    r'|\b(?:timer|wecker|erinner\w*|remind\w*|minuten?|stunden?|minutes?|'
+    r'hours?|kalorien|calories)\b',
+  );
+
+  /// Words a portion count brings along ("2 Portionen Reis" is "2 reis").
+  static const _portionWords = {
+    'portion', 'portionen', 'portions', 'serving', 'servings', 'teller', //
+    'plate', 'plates',
+  };
 
   static const _units = {
     'g': 'g', 'gr': 'g', 'gramm': 'g', 'gram': 'g', 'grams': 'g', //
@@ -295,30 +311,46 @@ class VoiceIntentParser {
   /// before it. Keeps umlauts, which the food search needs.
   static String _foodText(String transcript) {
     final items = <String>[];
+    // An amount said before its food ("200 Gramm, Joghurt").
+    String? pending;
     for (final segment in _segments(_normalize(transcript))) {
-      final words = segment.split(' ');
+      final words = segment
+          // "eine halbe Banane", "half a banana": one number, not two.
+          .replaceAll(RegExp(r'\b(?:eine?n?|a) (?:halbe?|half)\b'), '0.5')
+          .replaceAll(RegExp(r'\bhalf an?\b'), '0.5')
+          .split(' ');
       final kept = <String>[];
       for (final (i, word) in words.indexed) {
         final folded = _fold(word);
         final number = _numbers[folded];
         final next = i + 1 < words.length ? _fold(words[i + 1]) : null;
-        if (number != null && next != null && !_fillers.contains(next)) {
+        if (number != null && !_fillers.contains(next ?? folded)) {
           kept.add(number % 1 == 0 ? '${number.toInt()}' : '$number');
         } else if (_units[folded] case final unit?) {
           kept.add(unit);
-        } else if (!_fillers.contains(folded) && _words(word).isNotEmpty) {
+        } else if (!_fillers.contains(folded) &&
+            !_portionWords.contains(folded) &&
+            _words(word).isNotEmpty) {
           kept.add(word);
         }
       }
-      final text = kept.join(' ');
+      var text = kept.join(' ');
       if (text.isEmpty) continue;
-      if (_amountOnly.hasMatch(text) && items.isNotEmpty) {
-        items.last = '${items.last} $text';
-      } else {
-        items.add(text);
+      if (_amountOnly.hasMatch(text)) {
+        if (items.isNotEmpty) {
+          items.last = '${items.last} $text';
+        } else {
+          pending = text;
+        }
+        continue;
       }
+      if (pending != null) {
+        text = '$pending $text';
+        pending = null;
+      }
+      items.add(text);
     }
-    return items.where((i) => !_amountOnly.hasMatch(i)).join(', ');
+    return items.join(', ');
   }
 
   // --- Recipe matching ------------------------------------------------------

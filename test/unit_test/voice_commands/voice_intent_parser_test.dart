@@ -265,6 +265,24 @@ void main() {
       );
     });
 
+    test('halves, trailing and leading amounts, portions', () {
+      expect(foods('Ich hatte eine halbe Banane'), '0.5 banane');
+      expect(foods('half a banana'), '0.5 banana');
+      expect(foods('Eier, zwei'), 'eier 2');
+      expect(foods('200 Gramm, Joghurt gegessen'), '200 g joghurt');
+      expect(foods('Ich hatte 2 Portionen Reis'), '2 reis');
+    });
+
+    test('questions and other commands are not foods', () {
+      for (final text in [
+        'Wie viele Kalorien hat eine Banane',
+        'Stell einen Timer auf 5 Minuten',
+        'Ich hatte heute Stress',
+      ]) {
+        expect(_parse(text, const []), isA<UnknownIntent>(), reason: text);
+      }
+    });
+
     test('umlauts are kept for the search', () {
       expect(foods('50 Gramm Käse'), '50 g käse');
     });
