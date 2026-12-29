@@ -825,12 +825,16 @@ Future<void> initLocator() async {
             );
           }
         }
-        for (final meal in await locator<ProductsRepository>()
-            .getOFFProductsByString(query)) {
-          final code = meal.code?.trim();
-          if (code != null && code.isNotEmpty) {
-            hits.add(ProductMatch(code, pantryProductOf(meal)));
+        try {
+          for (final meal in await locator<ProductsRepository>()
+              .getOFFProductsByString(query)) {
+            final code = meal.code?.trim();
+            if (code != null && code.isNotEmpty) {
+              hits.add(ProductMatch(code, pantryProductOf(meal)));
+            }
           }
+        } catch (_) {
+          // Offline: the store's hits alone.
         }
         return hits;
       }),
