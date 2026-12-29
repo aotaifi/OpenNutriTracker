@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:get_it/get_it.dart';
 import 'package:opennutritracker/core/data/data_source/config_data_source.dart';
@@ -179,6 +180,7 @@ import 'package:opennutritracker/features/pantry/domain/pantry_service.dart';
 import 'package:opennutritracker/features/pantry/presentation/pantry_cubit.dart';
 import 'package:opennutritracker/features/scanner/data/product_not_found_exception.dart';
 import 'package:opennutritracker/features/pantry/data/mlkit_receipt_ocr.dart';
+import 'package:opennutritracker/features/pantry/data/vision_receipt_ocr.dart';
 import 'package:opennutritracker/features/pantry/domain/pantry_inventory.dart';
 import 'package:opennutritracker/features/pantry/domain/receipt_import.dart';
 import 'package:opennutritracker/features/pantry/domain/receipt_matcher.dart';
@@ -275,9 +277,7 @@ Future<void> initLocator() async {
   // The iOS home-screen widget's App Group copy. One instance for Home,
   // the language picker, delete-all and the profile switch, so they share
   // the App Group it resolves once from the bundle id.
-  locator.registerLazySingleton<CalorieWidgetStore>(
-    HomeWidgetCalorieStore.new,
-  );
+  locator.registerLazySingleton<CalorieWidgetStore>(HomeWidgetCalorieStore.new);
 
   // Cache manager
   locator.registerLazySingleton<CacheManager>(
@@ -375,15 +375,14 @@ Future<void> initLocator() async {
   // create-from-popup flow on the same tab — both must mutate / observe the
   // same instance so the list refreshes after a new entry is created.
   locator.registerLazySingleton<CustomMealsBloc>(
-    () =>
-        CustomMealsBloc(
-          locator(),
-          locator(),
-          locator(),
-          locator(),
-          locator(),
-          locator(),
-        ),
+    () => CustomMealsBloc(
+      locator(),
+      locator(),
+      locator(),
+      locator(),
+      locator(),
+      locator(),
+    ),
   );
 
   locator.registerFactory<ActivitiesBloc>(() => ActivitiesBloc(locator()));
@@ -826,8 +825,10 @@ Future<void> initLocator() async {
           }
         }
         try {
-          for (final meal in await locator<ProductsRepository>()
-              .getOFFProductsByString(query)) {
+          for (final meal
+              in await locator<ProductsRepository>().getOFFProductsByString(
+                query,
+              )) {
             final code = meal.code?.trim();
             if (code != null && code.isNotEmpty) {
               hits.add(ProductMatch(code, pantryProductOf(meal)));
@@ -842,7 +843,14 @@ Future<void> initLocator() async {
     ),
   );
   locator.registerLazySingleton(
-    () => PantryCubit(locator(), locator(), locator(), MlKitReceiptOcr()),
+    () => PantryCubit(
+      locator(),
+      locator(),
+      locator(),
+      defaultTargetPlatform == TargetPlatform.iOS
+          ? VisionReceiptOcr()
+          : MlKitReceiptOcr(),
+    ),
   );
 
   // Voice commands
