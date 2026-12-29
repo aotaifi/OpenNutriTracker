@@ -118,9 +118,14 @@ class PantryService {
     }
     final client = SheetClient(Uri.parse(sheet.url), sheet.token, _http);
     for (final receipt in _store.pendingReceipts) {
-      await _send(client, 'receipt:${receipt['fingerprint']}', 'receipt', {
-        'receipt': receipt,
-      });
+      final sent = await _send(
+        client,
+        'receipt:${receipt['fingerprint']}',
+        'receipt',
+        {'receipt': receipt},
+      );
+      // Imported on another phone first: only the sheet's lines count.
+      if (sent?['duplicate'] == true) full = true;
     }
     for (final event in _store.pendingEvents) {
       await _send(client, event.id, 'scan', {'event': event.toJson()});
@@ -144,20 +149,24 @@ class PantryService {
   }
 
   /// Sends one pending record. One the script refuses as malformed stays
-  /// pending, so it does not hold up the others.
-  Future<void> _send(
+  /// pending, so it does not hold up the others; then null.
+  Future<Map<String, dynamic>?> _send(
     SheetClient client,
     String id,
     String action,
     Map<String, dynamic> body,
   ) async {
+    final Map<String, dynamic> response;
     try {
-      await client.call(action, body);
+      response = await client.call(action, body);
     } on SheetException catch (e) {
-      if (e.kind == SheetError.format && _refused.contains(e.message)) return;
+      if (e.kind == SheetError.format && _refused.contains(e.message)) {
+        return null;
+      }
       rethrow;
     }
     await _store.markSent(id);
+    return response;
   }
 
   /// What `Code.gs` answers for a record it will never accept.

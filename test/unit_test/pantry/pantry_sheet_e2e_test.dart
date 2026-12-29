@@ -306,6 +306,33 @@ void main() {
     expect(reinstalled.inventory().fold<double>(0, (s, i) => s + i.amount), 5);
   });
 
+  test('a receipt imported on two phones before a sync counts once', () async {
+    final receipt = File(
+      'test/fixtures/store_prices/ocr/rewe.txt',
+    ).readAsStringSync();
+    Future<PantryService> importOn({required int ticked}) async {
+      final phone = await install();
+      final importer = ReceiptImport(
+        lastStore,
+        ReceiptMatcher(lastStore, (_, _) async => const []),
+        () => 'Ali',
+      );
+      final draft = await importer.read(receipt);
+      for (final row in draft.rows.skip(ticked)) {
+        row.checked = false;
+      }
+      await importer.apply(draft);
+      return phone;
+    }
+
+    final a = await importOn(ticked: 2);
+    final b = await importOn(ticked: 99);
+    await a.sync();
+    await b.sync();
+    expect(sheet.scans, hasLength(2));
+    expect(b.inventory().fold<double>(0, (s, i) => s + i.amount), 2);
+  });
+
   test('a wrong token is an auth error', () async {
     await expectLater(
       SheetClient(sheet.url, 'nope', client).call('events', {
