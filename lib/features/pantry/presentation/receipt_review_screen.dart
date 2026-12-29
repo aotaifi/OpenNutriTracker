@@ -218,6 +218,7 @@ class _ProductSearchDialogState extends State<_ProductSearchDialog> {
                 controller: _query,
                 autofocus: true,
                 textInputAction: TextInputAction.search,
+                onChanged: (_) => setState(() {}),
                 onSubmitted: (_) => _run(),
                 decoration: InputDecoration(
                   suffixIcon: _searching
