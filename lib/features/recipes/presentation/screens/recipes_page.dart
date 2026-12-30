@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:opennutritracker/core/presentation/widgets/sync_refresh.dart';
 import 'package:opennutritracker/core/domain/usecase/delete_recipe_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_config_usecase.dart';
 import 'package:opennutritracker/core/domain/entity/intake_type_entity.dart';
@@ -200,6 +201,13 @@ class _RecipesPageState extends State<RecipesPage>
   }
 
   Widget _buildRecipesTab() {
+    return SyncRefresh(
+      onSynced: () => _bloc.add(const LoadRecipesEvent()),
+      child: _buildRecipes(),
+    );
+  }
+
+  Widget _buildRecipes() {
     return BlocBuilder<RecipesBloc, RecipesState>(
       bloc: _bloc,
       builder: (context, state) {
@@ -217,7 +225,9 @@ class _RecipesPageState extends State<RecipesPage>
             ),
           );
         } else if (state is RecipesLoaded) {
-          if (state.recipes.isEmpty) return _buildEmptyState(context);
+          if (state.recipes.isEmpty) {
+            return PullableMessage(child: _buildEmptyState(context));
+          }
           final q = _searchQuery.trim().toLowerCase();
           // Build the union of all tags across recipes (sorted) for the
           // filter chip row. Skipped entirely when no recipe has tags.
@@ -308,15 +318,17 @@ class _RecipesPageState extends State<RecipesPage>
                 ),
               Expanded(
                 child: filtered.isEmpty
-                    ? Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(Dimens.spacing32),
-                          child: Text(
-                            S.of(context).recipesEmptyLabel,
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodyLarge
-                                ?.copyWith(color: palette.textMuted),
+                    ? PullableMessage(
+                        child: Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(Dimens.spacing32),
+                            child: Text(
+                              S.of(context).recipesEmptyLabel,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodyLarge
+                                  ?.copyWith(color: palette.textMuted),
+                            ),
                           ),
                         ),
                       )

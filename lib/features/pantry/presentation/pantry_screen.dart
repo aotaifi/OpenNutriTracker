@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
+import 'package:opennutritracker/core/presentation/widgets/sync_refresh.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/core/utils/navigation_options.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
@@ -161,8 +162,7 @@ class _PantryScreenState extends State<PantryScreen> {
                 )
               : null,
         ),
-        body: RefreshIndicator(
-          onRefresh: () => _cubit.sync(full: true),
+        body: SyncRefresh(
           child: Semantics(
             identifier: 'pantry-list',
             child: state.items.isEmpty
