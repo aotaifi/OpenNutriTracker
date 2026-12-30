@@ -1465,5 +1465,7 @@
   "receiptDuplicateLabel": "Schon importiert",
   "receiptUncertainLabel": "Summe stimmt nicht",
   "receiptEmptyLabel": "Keine Artikel erkannt",
-  "receiptKeepNameLabel": "Name behalten"
+  "receiptKeepNameLabel": "Name behalten",
+  "refreshDoneLabel": "Aktualisiert",
+  "refreshNoSourceLabel": "Keine Synchronisierung eingerichtet"
 }

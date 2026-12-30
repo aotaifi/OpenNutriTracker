@@ -2,6 +2,7 @@ import 'package:auto_size_text/auto_size_text.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:opennutritracker/core/presentation/widgets/sync_refresh.dart';
 import 'package:opennutritracker/core/domain/entity/body_weight_unit_entity.dart';
 import 'package:opennutritracker/core/domain/entity/tracked_day_entity.dart';
 import 'package:opennutritracker/core/domain/entity/weight_log_entity.dart';
@@ -43,7 +44,10 @@ class _TrendsPageState extends State<TrendsPage> {
   Widget build(BuildContext context) {
     return BlocProvider<TrendsBloc>.value(
       value: _trendsBloc,
-      child: const _TrendsView(),
+      child: SyncRefresh(
+        onSynced: () => _trendsBloc.add(const RefreshTrendsEvent()),
+        child: const _TrendsView(),
+      ),
     );
   }
 }

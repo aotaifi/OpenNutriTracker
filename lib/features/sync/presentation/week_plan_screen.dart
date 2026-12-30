@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
+import 'package:opennutritracker/core/presentation/widgets/sync_refresh.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/core/utils/navigation_options.dart';
@@ -91,78 +92,80 @@ class _WeekPlanScreenState extends State<WeekPlanScreen> {
               ),
             ],
           ),
-          body: ListView(
-            padding: const EdgeInsets.all(Dimens.spacing16),
-            children: [
-              if (!state.sharing)
-                Card(
-                  child: Semantics(
-                    identifier: 'week-plan-setup',
-                    child: ListTile(
-                      leading: const Icon(Icons.group_outlined),
-                      title: Text(s.weekPlanSetupHint),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const ShareSettingsScreen(),
+          body: SyncRefresh(
+            child: ListView(
+              padding: const EdgeInsets.all(Dimens.spacing16),
+              children: [
+                if (!state.sharing)
+                  Card(
+                    child: Semantics(
+                      identifier: 'week-plan-setup',
+                      child: ListTile(
+                        leading: const Icon(Icons.group_outlined),
+                        title: Text(s.weekPlanSetupHint),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const ShareSettingsScreen(),
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-              Row(
-                children: [
-                  Semantics(
-                    identifier: 'week-plan-previous',
-                    child: IconButton(
-                      icon: const Icon(Icons.chevron_left),
-                      onPressed: state.weekOffset == 0
-                          ? null
-                          : () => _cubit.load(0),
-                    ),
-                  ),
-                  Expanded(
-                    child: Text(
-                      '${dayFormat.format(start)} – ${dayFormat.format(end)}',
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                  ),
-                  Semantics(
-                    identifier: 'week-plan-next',
-                    child: IconButton(
-                      icon: const Icon(Icons.chevron_right),
-                      onPressed: state.weekOffset == 1
-                          ? null
-                          : () => _cubit.load(1),
-                    ),
-                  ),
-                ],
-              ),
-              Semantics(
-                identifier: 'week-plan-days',
-                child: Column(
+                Row(
                   children: [
-                    for (
-                      var day = DateTime.monday;
-                      day <= DateTime.sunday;
-                      day++
-                    )
-                      _DayCard(
-                        state: state,
-                        weekday: day,
-                        date: DateTime(
-                          start.year,
-                          start.month,
-                          start.day + day - 1,
-                        ),
-                        onAdd: () => _pickRecipe(state, day),
-                        onRemove: (index) => _cubit.remove(day, index),
+                    Semantics(
+                      identifier: 'week-plan-previous',
+                      child: IconButton(
+                        icon: const Icon(Icons.chevron_left),
+                        onPressed: state.weekOffset == 0
+                            ? null
+                            : () => _cubit.load(0),
                       ),
+                    ),
+                    Expanded(
+                      child: Text(
+                        '${dayFormat.format(start)} – ${dayFormat.format(end)}',
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                    ),
+                    Semantics(
+                      identifier: 'week-plan-next',
+                      child: IconButton(
+                        icon: const Icon(Icons.chevron_right),
+                        onPressed: state.weekOffset == 1
+                            ? null
+                            : () => _cubit.load(1),
+                      ),
+                    ),
                   ],
                 ),
-              ),
-            ],
+                Semantics(
+                  identifier: 'week-plan-days',
+                  child: Column(
+                    children: [
+                      for (
+                        var day = DateTime.monday;
+                        day <= DateTime.sunday;
+                        day++
+                      )
+                        _DayCard(
+                          state: state,
+                          weekday: day,
+                          date: DateTime(
+                            start.year,
+                            start.month,
+                            start.day + day - 1,
+                          ),
+                          onAdd: () => _pickRecipe(state, day),
+                          onRemove: (index) => _cubit.remove(day, index),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         );
       },

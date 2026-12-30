@@ -77,6 +77,10 @@ class _DiaryTableCalendarState extends State<DiaryTableCalendar> {
           Dimens.spacing12,
         ),
         child: TableCalendar(
+          // By default the calendar takes vertical drags to change its format,
+          // which is fixed here, so the page could not be scrolled or pulled
+          // down to refresh from it.
+          availableGestures: AvailableGestures.horizontalSwipe,
           // Without this, `table_calendar` falls back to `en_US` and the
           // month header, day-of-week headings and selected-day label stay
           // English while the rest of the Diary follows the app locale

@@ -1711,5 +1711,7 @@
   "receiptDuplicateLabel": "Already imported",
   "receiptUncertainLabel": "Total does not match",
   "receiptEmptyLabel": "No items found",
-  "receiptKeepNameLabel": "Keep name"
+  "receiptKeepNameLabel": "Keep name",
+  "refreshDoneLabel": "Up to date",
+  "refreshNoSourceLabel": "No sync set up"
 }

@@ -75,7 +75,7 @@ class PantryCubit extends Cubit<PantryState> {
   }
 
   Future<void> _once(bool full) async {
-    _emit(running: true);
+    await _emit(running: true);
     try {
       if (await _pantry.sync(full: full)) {
         await _store.setResult(syncedAt: DateTime.now());
@@ -86,7 +86,8 @@ class PantryCubit extends Cubit<PantryState> {
       _log.warning('Pantry sync failed', e, stackTrace);
       await _store.setResult(error: SheetError.network.name);
     }
-    _emit();
+    // Awaited, so whoever waited for the sync finds its result in [state].
+    await _emit();
   }
 
   Future<void> _emit({bool running = false}) async {

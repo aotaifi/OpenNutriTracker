@@ -14,6 +14,8 @@ import 'package:opennutritracker/features/pantry/domain/pantry_service.dart';
 import 'package:opennutritracker/features/pantry/domain/pantry_snapshot.dart';
 import 'package:opennutritracker/features/pantry/domain/receipt_import.dart';
 import 'package:opennutritracker/features/pantry/domain/receipt_matcher.dart';
+import 'package:opennutritracker/features/pantry/domain/receipt_ocr.dart';
+import 'package:opennutritracker/features/pantry/presentation/pantry_cubit.dart';
 
 import 'memory_secure_storage.dart';
 
@@ -134,6 +136,8 @@ final _curry = RecipeEntity(
   servingsCount: 4,
 );
 
+class _NoOcr extends Fake implements ReceiptOcr {}
+
 void main() {
   late Directory dir;
   late FakeAppsScript sheet;
@@ -196,6 +200,36 @@ void main() {
     await sheet.stop();
     await Hive.close();
     await dir.delete(recursive: true);
+  });
+
+  test('a finished sync has its result in the state', () async {
+    final phone = await install();
+    final cubit = PantryCubit(
+      phone,
+      lastStore,
+      ReceiptImport(
+        lastStore,
+        ReceiptMatcher(lastStore, (_, _) async => const []),
+        () => 'Ali',
+      ),
+      _NoOcr(),
+    );
+    addTearDown(cubit.close);
+    await cubit.sync(full: true);
+    expect(cubit.state.items, isEmpty);
+
+    // Written by the kitchen scanner meanwhile.
+    await scannerPost(1, 'add', _rice);
+    await cubit.sync(full: true);
+    expect(cubit.state.items.single.name, 'Reis');
+    expect(cubit.state.error, isNull);
+    expect(cubit.state.running, isFalse);
+
+    await lastStore.writeSheet(sheet.url.toString(), 'wrong');
+    await cubit.sync(full: true);
+    expect(cubit.state.error, SheetError.auth);
+    // What was there stays.
+    expect(cubit.state.items.single.name, 'Reis');
   });
 
   test('scanner to sheet to pantry to cook to snapshot', () async {
